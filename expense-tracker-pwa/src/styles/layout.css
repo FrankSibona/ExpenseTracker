@@ -2,70 +2,38 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: var(--color-bg-app);
-  max-width: 520px;
+  background-color: #f8fafc;
+  max-width: 480px;
   margin: 0 auto;
   position: relative;
-  box-shadow: 0 0 40px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.04);
 }
 
 .app-main {
   flex: 1;
-  padding: 16px 20px calc(80px + var(--sab)) 20px;
+  display: flex;
+  flex-direction: column;
+  padding: calc(16px + var(--sat)) 20px calc(75px + var(--sab)) 20px;
   overflow-y: auto;
 }
 
-/* Header */
-.app-header {
-  padding-top: calc(16px + var(--sat));
-  padding-bottom: 14px;
-  padding-left: 20px;
-  padding-right: 20px;
-  background-color: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: sticky;
-  top: 0;
-  z-index: 20;
-}
-
-.header-title-group {
-  display: flex;
-  flex-direction: column;
-}
-
-.header-title {
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: var(--color-primary);
-  letter-spacing: -0.02em;
-}
-
-.header-subtitle {
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-}
-
-/* Bottom Tab Navigation */
+/* Bottom Tab Navigation matching Sprint 1 TabNavigator.js */
 .bottom-nav {
   position: fixed;
   bottom: 0;
   left: 50%;
   transform: translateX(-50%);
   width: 100%;
-  max-width: 520px;
-  height: calc(64px + var(--sab));
-  padding-bottom: var(--sab);
-  background-color: var(--color-surface);
-  border-top: 1px solid var(--color-border);
+  max-width: 480px;
+  height: calc(65px + var(--sab));
+  padding-top: 8px;
+  padding-bottom: calc(10px + var(--sab));
+  background-color: #ffffff;
+  border-top: 1px solid #e2e8f0;
   display: flex;
   align-items: center;
   justify-content: space-around;
   z-index: 30;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
 }
 
 .nav-tab {
@@ -74,54 +42,25 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   height: 100%;
-  color: var(--color-text-light);
-  font-size: 0.75rem;
+  color: #94a3b8;
+  font-size: 12px;
   font-weight: 600;
-  transition: color var(--transition-fast);
   text-decoration: none;
-}
-
-.nav-tab svg {
-  width: 22px;
-  height: 22px;
-  transition: transform var(--transition-fast), stroke var(--transition-fast);
+  transition: color var(--transition-fast);
 }
 
 .nav-tab.active {
-  color: var(--color-primary);
+  color: #1e293b;
 }
 
-.nav-tab.active svg {
-  stroke: var(--color-primary);
-  transform: translateY(-1px);
+.nav-tab svg {
+  display: block;
 }
 
-.nav-tab:active {
-  opacity: 0.8;
-}
-
-/* Floating Action Button / Quick Add */
-.fab-add {
-  background-color: var(--color-primary);
-  color: var(--color-text-inverse);
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-full);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: var(--shadow-md);
-  margin-top: -16px;
-  border: 3px solid var(--color-surface);
-  transition: transform var(--transition-fast), background-color var(--transition-fast);
-}
-
-.fab-add:hover {
-  background-color: var(--color-primary-hover);
-}
-
-.fab-add:active {
-  transform: scale(0.92);
+.tab-label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
 }
