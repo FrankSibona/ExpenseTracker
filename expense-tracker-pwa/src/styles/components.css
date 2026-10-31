@@ -1,121 +1,26 @@
 /* ============================================================
-   ESTILOS IDÉNTICOS AL SPRINT 1 (React Native / StyleSheet)
+   ESTILOS DE VISTAS Y COMPONENTES (SPRINT 1 + PWA APP-LIKE)
    ============================================================ */
-
-/* ---------------- HomeScreen ---------------- */
-.home-screen-container {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 48px 24px;
-  min-height: 100%;
-  text-align: center;
-}
-
-.home-image-container {
-  margin-bottom: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.home-illustration-img {
-  width: 250px;
-  height: 180px;
-  object-fit: contain;
-}
-
-.home-screen-title {
-  font-size: 30px;
-  font-weight: 800;
-  margin-bottom: 6px;
-  color: #0f172a;
-}
-
-.home-screen-subtitle {
-  font-size: 18px;
-  font-weight: 500;
-  margin-bottom: 36px;
-  color: #64748b;
-}
-
-.home-button-container {
-  width: 100%;
-  max-width: 380px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.rn-primary-button {
-  background-color: #1e293b;
-  padding: 15px;
-  border-radius: 12px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 6px rgba(30, 41, 59, 0.18);
-  border: none;
-  cursor: pointer;
-  width: 100%;
-  transition: opacity 0.15s;
-}
-
-.rn-primary-button:active {
-  opacity: 0.85;
-}
-
-.rn-primary-button-text {
-  color: #ffffff;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.rn-secondary-button {
-  background-color: #ffffff;
-  border: 1px solid #cbd5e1;
-  padding: 15px;
-  border-radius: 12px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
-  cursor: pointer;
-  width: 100%;
-  transition: opacity 0.15s;
-}
-
-.rn-secondary-button:active {
-  opacity: 0.85;
-}
-
-.rn-secondary-button-text {
-  color: #1e293b;
-  font-size: 15px;
-  font-weight: 600;
-}
 
 .rn-button-icon {
   margin-right: 8px;
   flex-shrink: 0;
 }
 
-/* ---------------- ExpensesScreen ---------------- */
+/* ---------------- ExpenseListScreen ---------------- */
 .expenses-screen-container {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  padding-top: calc(36px + var(--sat));
+  padding: calc(28px + var(--sat)) 20px calc(88px + var(--sab)) 20px;
 }
 
 .expenses-header-row {
   display: flex;
   flex-direction: row;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
+  gap: 12px;
   margin-bottom: 18px;
 }
 
@@ -134,19 +39,23 @@
 
 .rn-add-button {
   background-color: #1e293b;
-  padding: 10px 14px;
+  min-height: 44px;
+  padding: 10px 16px;
   border-radius: 10px;
   display: flex;
   flex-direction: row;
   align-items: center;
+  justify-content: center;
   box-shadow: 0 2px 4px rgba(30, 41, 59, 0.15);
   border: none;
   cursor: pointer;
-  transition: opacity 0.15s;
+  flex-shrink: 0;
+  transition: opacity 0.15s, transform 0.12s;
 }
 
 .rn-add-button:active {
   opacity: 0.85;
+  transform: scale(0.96);
 }
 
 .rn-add-button-text {
@@ -156,16 +65,40 @@
 }
 
 .expenses-list-container {
-  padding-bottom: 28px;
+  padding-bottom: 16px;
   display: flex;
   flex-direction: column;
+}
+
+.expenses-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.expenses-list-item {
+  list-style: none;
+}
+
+.expense-card-article {
+  width: 100%;
+}
+
+.expenses-empty-message {
+  text-align: center;
+  padding: 32px 16px;
+  color: #64748b;
+  font-size: 14px;
 }
 
 .rn-total-card {
   background-color: #1e293b;
   padding: 18px;
   border-radius: 16px;
-  margin-top: 12px;
+  margin-top: 16px;
   display: flex;
   flex-direction: row;
   justify-content: space-between;
@@ -213,9 +146,9 @@
 /* ---------------- ExpenseItem (ExpenseCard) ---------------- */
 .rn-card {
   background-color: #ffffff;
+  min-height: 64px;
   padding: 14px 16px;
   border-radius: 14px;
-  margin-bottom: 12px;
   display: flex;
   flex-direction: row;
   align-items: center;
@@ -223,12 +156,18 @@
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
   text-decoration: none;
   color: inherit;
-  transition: opacity 0.15s, transform 0.15s;
+  transition: background-color 0.12s, transform 0.12s, border-color 0.15s;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rn-card:hover {
+    border-color: #cbd5e1;
+  }
 }
 
 .rn-card:active {
-  opacity: 0.9;
-  transform: scale(0.99);
+  background-color: #f1f5f9;
+  transform: scale(0.985);
 }
 
 .rn-icon-container {
@@ -280,43 +219,257 @@
   white-space: nowrap;
 }
 
-/* ---------------- NewExpenseModal ---------------- */
-.rn-modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background-color: rgba(15, 23, 42, 0.5);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
-  z-index: 100;
+/* ---------------- ExpenseDetailScreen (US #6) ---------------- */
+.expense-detail-screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: calc(20px + var(--sat)) 20px calc(88px + var(--sab)) 20px;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.expense-detail-topbar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.rn-back-button {
+  min-height: 44px;
+  padding: 8px 12px 8px 6px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  background: none;
+  border: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  cursor: pointer;
+  transition: background-color 0.12s, transform 0.12s;
+}
+
+.rn-back-button:active {
+  background-color: #e2e8f0;
+  transform: scale(0.96);
+}
+
+.expense-detail-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 24px 20px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+}
+
+.expense-detail-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+}
+
+.expense-detail-icon-badge {
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  animation: fadeIn 0.2s ease-out;
+  margin-bottom: 4px;
 }
 
-.rn-modal-dialog {
-  background-color: #ffffff;
-  border-radius: 20px;
-  padding: 24px;
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
-  width: 100%;
-  max-width: 420px;
+.expense-detail-title {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.25;
+}
+
+.expense-detail-amount {
+  font-size: 30px;
+  font-weight: 800;
+  color: #e11d48;
+  line-height: 1.2;
+  margin-bottom: 2px;
+}
+
+.expense-detail-divider {
+  border: none;
+  border-top: 1px solid #f1f5f9;
+  margin: 20px 0;
+}
+
+.expense-detail-meta {
   display: flex;
   flex-direction: column;
-  animation: slideUp 0.25s ease-out;
+  gap: 14px;
 }
 
-.rn-modal-header-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 26px;
+.expense-detail-row {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.expense-detail-row-notes {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed #e2e8f0;
+}
+
+.expense-detail-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.expense-detail-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: #0f172a;
+  text-align: right;
+}
+
+.expense-detail-value-amount {
+  color: #e11d48;
+}
+
+.expense-detail-notes {
+  width: 100%;
+  font-size: 14px;
+  line-height: 1.5;
+  color: #334155;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.expense-not-found {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  padding: 36px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
+}
+
+.expense-not-found-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 30px;
   background-color: #f1f5f9;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 0 auto 12px auto;
+  margin-bottom: 4px;
+}
+
+.expense-not-found-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.expense-not-found-text {
+  font-size: 14px;
+  color: #64748b;
+  line-height: 1.5;
+  max-width: 320px;
+}
+
+.expense-not-found-btn {
+  margin-top: 8px;
+  min-height: 48px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background-color: #1e293b;
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  box-shadow: 0 4px 6px rgba(30, 41, 59, 0.16);
+  transition: opacity 0.15s, transform 0.12s;
+}
+
+.expense-not-found-btn:active {
+  opacity: 0.88;
+  transform: scale(0.97);
+}
+
+/* ---------------- NewExpenseModal (Bottom Sheet <dialog>) ---------------- */
+.rn-modal-dialog {
+  position: fixed;
+  inset: auto 0 0 0;
+  margin: 0 auto;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0;
+  border: none;
+  border-radius: 24px 24px 0 0;
+  background-color: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.2);
+  animation: slideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.rn-modal-dialog::backdrop {
+  background-color: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  animation: backdropFadeIn 0.2s ease-out;
+}
+
+@keyframes backdropFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.rn-modal-sheet-content {
+  padding: 14px 24px calc(24px + env(safe-area-inset-bottom, 0px)) 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.rn-modal-handle {
+  width: 40px;
+  height: 4px;
+  border-radius: 9999px;
+  background-color: #cbd5e1;
+  margin: 0 auto 16px auto;
+}
+
+.rn-modal-header-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  background-color: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 10px auto;
 }
 
 .rn-modal-title {
@@ -331,7 +484,7 @@
   font-size: 14px;
   color: #64748b;
   text-align: center;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .rn-input-group {
@@ -348,19 +501,20 @@
 }
 
 .rn-input-wrapper {
+  min-height: 48px;
   display: flex;
   flex-direction: row;
   align-items: center;
   background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
+  border: 1.5px solid #e2e8f0;
   border-radius: 12px;
   padding: 0 12px;
-  transition: border-color 0.15s;
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 
 .rn-input-wrapper:focus-within {
   border-color: #3b82f6;
-  box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }
 
 .rn-field-icon {
@@ -370,8 +524,9 @@
 
 .rn-text-input {
   flex: 1;
-  padding: 12px 0;
-  font-size: 15px;
+  min-height: 44px;
+  padding: 10px 0;
+  font-size: 16px;
   color: #0f172a;
   background: transparent;
   border: none;
@@ -379,8 +534,43 @@
   width: 100%;
 }
 
+.rn-text-input:focus {
+  border-color: transparent;
+  box-shadow: none;
+}
+
+/* Category Chip Buttons (>= 44px touch target) */
+.rn-category-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rn-category-chip {
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 9999px;
+  border: 1.5px solid #e2e8f0;
+  background-color: #f8fafc;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, transform 0.12s;
+}
+
+.rn-category-chip:active {
+  transform: scale(0.95);
+  background-color: #e2e8f0;
+}
+
+.rn-category-chip.selected {
+  font-weight: 700;
+}
+
 .rn-modal-primary-btn {
   background-color: #1e293b;
+  min-height: 48px;
   padding: 14px;
   border-radius: 12px;
   display: flex;
@@ -395,64 +585,247 @@
   color: #ffffff;
   font-size: 15px;
   font-weight: 700;
-  transition: opacity 0.15s;
+  transition: opacity 0.15s, transform 0.12s;
 }
 
 .rn-modal-primary-btn:active {
   opacity: 0.85;
+  transform: scale(0.98);
 }
 
 .rn-modal-secondary-btn {
   background-color: transparent;
-  padding: 13px;
+  min-height: 44px;
+  padding: 12px;
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-top: 8px;
+  margin-top: 6px;
   color: #64748b;
   font-size: 14px;
   font-weight: 600;
   border: none;
   cursor: pointer;
   width: 100%;
+  transition: background-color 0.12s, transform 0.12s;
 }
 
-/* ---------------- ExpenseDetailScreen & SettingsScreen ---------------- */
-.rn-screen-centered {
+.rn-modal-secondary-btn:active {
+  background-color: #f1f5f9;
+  transform: scale(0.98);
+}
+
+/* ---------------- SettingsScreen (US #7) ---------------- */
+.settings-screen-container {
   flex: 1;
   display: flex;
   flex-direction: column;
+  gap: 16px;
+  padding: calc(28px + var(--sat)) 20px calc(88px + var(--sab)) 20px;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.settings-header {
+  margin-bottom: 2px;
+}
+
+.settings-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 18px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.settings-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #64748b;
+  margin-bottom: 2px;
+}
+
+.settings-switch-row {
+  min-height: 52px;
+  padding: 8px 10px;
+  margin: 0 -10px;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
-  padding: 24px;
-  min-height: 100%;
-  text-align: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: background-color 0.12s, transform 0.12s;
 }
 
-.rn-centered-title {
-  font-size: 24px;
-  font-weight: 800;
-  color: #0f172a;
-  margin-bottom: 8px;
+.settings-switch-row:active {
+  background-color: #f8fafc;
+  transform: scale(0.99);
 }
 
-.rn-centered-subtitle {
+.settings-row-texts {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.settings-row-label {
   font-size: 15px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.settings-row-desc {
+  font-size: 12.5px;
   color: #64748b;
 }
 
-.rn-back-button {
-  align-self: flex-start;
-  display: inline-flex;
-  align-items: center;
-  background: none;
-  border: none;
-  font-size: 14px;
-  font-weight: 600;
-  color: #1e293b;
-  margin-bottom: 24px;
+/* Native-like mobile toggle built on <input type="checkbox" role="switch"> */
+.rn-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 48px;
+  height: 28px;
+  border-radius: 9999px;
+  background-color: #cbd5e1;
+  position: relative;
   cursor: pointer;
+  flex-shrink: 0;
+  border: none;
+  transition: background-color 0.2s ease;
+}
+
+.rn-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), width 0.12s ease;
+}
+
+.rn-switch:checked {
+  background-color: #1e293b;
+}
+
+.rn-switch:checked::after {
+  transform: translateX(20px);
+}
+
+.rn-switch:active::after {
+  width: 25px;
+}
+
+.rn-switch:checked:active::after {
+  transform: translateX(17px);
+}
+
+.settings-demo-info {
+  font-size: 14px;
+  color: #334155;
+}
+
+.settings-actions-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-btn-primary,
+.settings-btn-secondary {
+  min-height: 46px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  width: 100%;
+  cursor: pointer;
+  transition: opacity 0.15s, background-color 0.12s, transform 0.12s;
+}
+
+.settings-btn-primary {
+  background-color: #1e293b;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 3px 6px rgba(30, 41, 59, 0.14);
+}
+
+.settings-btn-primary:active {
+  opacity: 0.88;
+  transform: scale(0.98);
+}
+
+.settings-btn-secondary {
+  background-color: #f8fafc;
+  color: #1e293b;
+  font-weight: 600;
+  border: 1px solid #cbd5e1;
+}
+
+.settings-btn-secondary:active {
+  background-color: #e2e8f0;
+  transform: scale(0.98);
+}
+
+.settings-feedback {
+  font-size: 13px;
+  font-weight: 600;
+  color: #059669;
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.settings-about-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settings-about-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+}
+
+.settings-about-row dt {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.settings-about-row dd {
+  color: #0f172a;
+  font-weight: 700;
+}
+
+.settings-mode-badge {
+  display: inline-flex;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 700;
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+.settings-mode-badge.installed {
+  background-color: #ecfdf5;
+  color: #059669;
 }
 
 /* ---------------- InstallBanner (PWA requirement) ---------------- */
@@ -461,10 +834,11 @@
   color: #ffffff;
   padding: 12px 14px;
   border-radius: 12px;
-  margin-bottom: 14px;
+  margin: calc(12px + var(--sat)) 20px 0 20px;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   box-shadow: 0 2px 6px rgba(30, 41, 59, 0.15);
 }
 
@@ -494,22 +868,38 @@
 .install-banner-btn {
   background-color: #ffffff;
   color: #0f172a;
-  padding: 6px 12px;
+  min-height: 44px;
+  padding: 8px 14px;
   border-radius: 8px;
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 700;
   white-space: nowrap;
   border: none;
   cursor: pointer;
+  transition: opacity 0.12s, transform 0.12s;
+}
+
+.install-banner-btn:active {
+  opacity: 0.85;
+  transform: scale(0.96);
 }
 
 .install-banner-close {
   background: none;
   border: none;
   color: #94a3b8;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 8px;
   font-size: 0.95rem;
   padding: 4px;
   cursor: pointer;
+  transition: background-color 0.12s, transform 0.12s;
+}
+
+.install-banner-close:active {
+  background-color: rgba(255, 255, 255, 0.12);
+  transform: scale(0.94);
 }
 
 .ios-install-banner {

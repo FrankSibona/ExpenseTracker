@@ -1,5 +1,5 @@
 import React from 'react';
-import { CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE } from './ExpenseCard';
+import { CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE } from '../data/mockExpenses';
 
 export default function CategoryBadge({ categoria }) {
   if (!categoria) return null;

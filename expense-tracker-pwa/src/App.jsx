@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import AppRouter from './router/AppRouter';
 import NewExpenseModal from './components/NewExpenseModal';
 import { mockExpenses } from './data/mockExpenses';
@@ -17,11 +17,25 @@ export default function App() {
     setExpenses((prev) => [newExpense, ...prev]);
   };
 
+  const handleResetExpenses = () => {
+    setExpenses(mockExpenses);
+  };
+
+  // Close modal cleanly if user triggers browser/OS Back navigation while modal is open
+  useEffect(() => {
+    const handlePopState = () => {
+      setIsModalOpen(false);
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
   return (
     <>
       <AppRouter
         expenses={expenses}
         onOpenNewExpense={handleOpenModal}
+        onResetExpenses={handleResetExpenses}
       />
       <NewExpenseModal
         isOpen={isModalOpen}

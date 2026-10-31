@@ -1,16 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-
-// Paleta de colores e íconos idénticos al Sprint 1 (Bonus #rn-s1-us7)
-export const CATEGORY_STYLES = {
-  'Comida': { bg: '#fff4e6', text: '#d97706', border: '#f59e0b', icon: 'restaurant-outline' },
-  'Transporte': { bg: '#e0f2fe', text: '#0284c7', border: '#38bdf8', icon: 'car-outline' },
-  'Servicios': { bg: '#f3e8ff', text: '#7c3aed', border: '#a855f7', icon: 'flash-outline' },
-  'Salud': { bg: '#ecfdf5', text: '#059669', border: '#34d399', icon: 'medkit-outline' },
-  'Entretenimiento': { bg: '#fdf2f8', text: '#db2777', border: '#f472b6', icon: 'game-controller-outline' },
-};
-
-export const DEFAULT_CATEGORY_STYLE = { bg: '#f1f5f9', text: '#475569', border: '#94a3b8', icon: 'pricetag-outline' };
+import CategoryBadge from './CategoryBadge';
+import { CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE } from '../data/mockExpenses';
 
 function CategoryVectorIcon({ iconName, color }) {
   if (iconName === 'restaurant-outline') {
@@ -74,23 +65,19 @@ export default function ExpenseCard({ expense }) {
   const categoryTheme = (categoria && CATEGORY_STYLES[categoria]) || DEFAULT_CATEGORY_STYLE;
 
   return (
-    <Link to={`/expenses/${id}`} className="rn-card">
-      <div className="rn-icon-container" style={{ backgroundColor: categoryTheme.bg }}>
-        <CategoryVectorIcon iconName={categoryTheme.icon} color={categoryTheme.text} />
-      </div>
+    <article className="expense-card-article">
+      <Link to={`/expenses/${id}`} className="rn-card">
+        <div className="rn-icon-container" style={{ backgroundColor: categoryTheme.bg }} aria-hidden="true">
+          <CategoryVectorIcon iconName={categoryTheme.icon} color={categoryTheme.text} />
+        </div>
 
-      <div className="rn-info-container">
-        <div className="rn-descripcion">{descripcion}</div>
-        {categoria ? (
-          <div className="rn-badge" style={{ backgroundColor: categoryTheme.bg }}>
-            <span className="rn-badge-text" style={{ color: categoryTheme.text }}>
-              {categoria}
-            </span>
-          </div>
-        ) : null}
-      </div>
+        <div className="rn-info-container">
+          <h2 className="rn-descripcion">{descripcion}</h2>
+          <CategoryBadge categoria={categoria} />
+        </div>
 
-      <div className="rn-monto">-${Number(monto).toLocaleString('es-AR')}</div>
-    </Link>
+        <p className="rn-monto">-${Number(monto).toLocaleString('es-AR')}</p>
+      </Link>
+    </article>
   );
 }

@@ -1,28 +1,30 @@
 import { useState, useEffect } from 'react';
 
+function checkStandalone() {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.navigator.standalone === true
+  );
+}
+
+function checkIsIOS() {
+  if (typeof window === 'undefined') return false;
+  const ua = window.navigator.userAgent || '';
+  return (
+    (/iPad|iPhone|iPod/.test(ua) ||
+      (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1)) &&
+    !window.MSStream
+  );
+}
+
 export function usePWAInstall() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstallable, setIsInstallable] = useState(false);
-  const [isInstalled, setIsInstalled] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
+  const [isInstalled, setIsInstalled] = useState(checkStandalone);
+  const [isIOS] = useState(checkIsIOS);
 
   useEffect(() => {
-    // Check if running in standalone mode (already installed on Home Screen)
-    const isStandalone =
-      window.matchMedia('(display-mode: standalone)').matches ||
-      window.navigator.standalone === true;
-
-    setIsInstalled(isStandalone);
-
-    // Detect iOS (iPhone, iPad, iPod)
-    const ua = window.navigator.userAgent || '';
-    const isIosDevice =
-      (/iPad|iPhone|iPod/.test(ua) ||
-        (window.navigator.platform === 'MacIntel' && window.navigator.maxTouchPoints > 1)) &&
-      !window.MSStream;
-
-    setIsIOS(isIosDevice);
-
     const handleBeforeInstallPrompt = (e) => {
       // Prevent browser default mini-infobar
       e.preventDefault();

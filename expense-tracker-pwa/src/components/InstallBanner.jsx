@@ -1,16 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import usePWAInstall from '../hooks/usePWAInstall';
 
 export default function InstallBanner() {
   const { isInstallable, isInstalled, isIOS, installApp } = usePWAInstall();
-  const [dismissed, setDismissed] = useState(false);
-
-  useEffect(() => {
-    // Check if the user previously dismissed the banner in this session
-    if (sessionStorage.getItem('pwa_banner_dismissed') === 'true') {
-      setDismissed(true);
-    }
-  }, []);
+  const [dismissed, setDismissed] = useState(
+    () => typeof window !== 'undefined' && sessionStorage.getItem('pwa_banner_dismissed') === 'true'
+  );
 
   const handleDismiss = () => {
     setDismissed(true);

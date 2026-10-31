@@ -1,24 +1,29 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { CATEGORIES } from '../data/mockExpenses';
 
 export default function NewExpenseModal({ isOpen, onClose, onAddExpense }) {
   const [nombre, setNombre] = useState('');
   const [monto, setMonto] = useState('');
-  const [categoria, setCategoria] = useState('');
+  const [categoria, setCategoria] = useState(CATEGORIES[0].name);
   const dialogRef = useRef(null);
 
   useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
     if (isOpen) {
       document.body.style.overflow = 'hidden';
-      if (dialogRef.current && !dialogRef.current.open) {
-        dialogRef.current.showModal?.();
+      if (!dialog.open) {
+        dialog.showModal();
       }
     } else {
       document.body.style.overflow = '';
-      if (dialogRef.current && dialogRef.current.open) {
-        dialogRef.current.close?.();
+      if (dialog.open) {
+        dialog.close();
       }
     }
+
     return () => {
       document.body.style.overflow = '';
     };
@@ -26,20 +31,40 @@ export default function NewExpenseModal({ isOpen, onClose, onAddExpense }) {
 
   if (!isOpen) return null;
 
+  const handleBackdropClick = (e) => {
+    if (e.target === dialogRef.current) {
+      onClose?.();
+    }
+  };
+
+  const handleCancelClick = () => {
+    if (dialogRef.current?.open) {
+      dialogRef.current.close();
+    } else {
+      onClose?.();
+    }
+  };
+
   const handleGuardar = (e) => {
     e.preventDefault();
-    if (!nombre.trim() || !monto.trim()) {
-      alert('Por favor ingresa al menos el nombre y el monto del gasto.');
+    const montoNormalizado = String(monto).replace(',', '.').trim();
+    const montoNumerico = parseFloat(montoNormalizado);
+
+    if (!nombre.trim() || !Number.isFinite(montoNumerico) || montoNumerico <= 0) {
+      alert('Por favor ingresa un nombre válido y un monto mayor a 0.');
       return;
     }
 
     const newExpense = {
       id: Date.now().toString(),
       descripcion: nombre.trim(),
-      monto: parseFloat(monto),
-      categoria: categoria.trim() || 'General',
+      monto: montoNumerico,
+      categoria: categoria || CATEGORIES[0].name,
       fecha: new Date().toISOString().split('T')[0],
+      notas: '',
     };
+
+    console.log('Nuevo gasto registrado:', newExpense);
 
     if (onAddExpense) {
       onAddExpense(newExpense);
@@ -47,38 +72,40 @@ export default function NewExpenseModal({ isOpen, onClose, onAddExpense }) {
 
     setNombre('');
     setMonto('');
-    setCategoria('');
-    onClose();
+    setCategoria(CATEGORIES[0].name);
+    handleCancelClick();
   };
 
   const modalRoot = document.getElementById('modal-root') || document.body;
 
   return createPortal(
-    <div className="rn-modal-backdrop" onClick={onClose}>
-      <dialog
-        ref={dialogRef}
-        className="rn-modal-dialog"
-        onClick={(e) => e.stopPropagation()}
-        open
-      >
+    <dialog
+      ref={dialogRef}
+      id="new-expense-modal"
+      className="rn-modal-dialog"
+      aria-labelledby="modal-expense-title"
+      onClose={onClose}
+      onClick={handleBackdropClick}
+    >
+      <div className="rn-modal-sheet-content">
+        <div className="rn-modal-handle" aria-hidden="true" />
+
         {/* Header Icon Container matching Sprint 1 */}
         <div className="rn-modal-header-icon">
-          {/* card-outline icon */}
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1e293b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1e293b" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <rect x="2" y="5" width="20" height="14" rx="2" />
             <line x1="2" y1="10" x2="22" y2="10" />
           </svg>
         </div>
 
-        <h2 className="rn-modal-title">Nuevo Gasto</h2>
+        <h2 id="modal-expense-title" className="rn-modal-title">Nuevo Gasto</h2>
         <p className="rn-modal-subtitle">Ingresa los detalles para tu registro</p>
 
         <form onSubmit={handleGuardar}>
-          {/* Campo Nombre / Descripción */}
+          {/* Campo Nombre del gasto */}
           <div className="rn-input-group">
-            <label htmlFor="input-nombre" className="rn-input-label">Descripción / Comercio</label>
+            <label htmlFor="input-nombre" className="rn-input-label">Nombre del gasto</label>
             <div className="rn-input-wrapper">
-              {/* pricetag-outline icon */}
               <svg className="rn-field-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z" />
                 <path d="M7 7h.01" />
@@ -90,7 +117,6 @@ export default function NewExpenseModal({ isOpen, onClose, onAddExpense }) {
                 placeholder="Ej. Supermercado Coto"
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
-                autoFocus
                 required
               />
             </div>
@@ -100,7 +126,6 @@ export default function NewExpenseModal({ isOpen, onClose, onAddExpense }) {
           <div className="rn-input-group">
             <label htmlFor="input-monto" className="rn-input-label">Monto</label>
             <div className="rn-input-wrapper">
-              {/* cash-outline icon */}
               <svg className="rn-field-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="2" y="6" width="20" height="12" rx="2" />
                 <circle cx="12" cy="12" r="2" />
@@ -111,6 +136,7 @@ export default function NewExpenseModal({ isOpen, onClose, onAddExpense }) {
                 className="rn-text-input"
                 type="number"
                 step="any"
+                min="0.01"
                 inputMode="decimal"
                 placeholder="Ej. 25000"
                 value={monto}
@@ -120,42 +146,52 @@ export default function NewExpenseModal({ isOpen, onClose, onAddExpense }) {
             </div>
           </div>
 
-          {/* Campo Categoría */}
+          {/* Selección de Categoría mediante botones tipo chip */}
           <div className="rn-input-group">
-            <label htmlFor="input-categoria" className="rn-input-label">Categoría</label>
-            <div className="rn-input-wrapper">
-              {/* folder-outline icon */}
-              <svg className="rn-field-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" />
-              </svg>
-              <input
-                id="input-categoria"
-                className="rn-text-input"
-                type="text"
-                placeholder="Ej. Comida, Transporte, Servicios"
-                value={categoria}
-                onChange={(e) => setCategoria(e.target.value)}
-              />
+            <span id="label-categoria" className="rn-input-label">Categoría</span>
+            <div className="rn-category-chips" role="group" aria-labelledby="label-categoria">
+              {CATEGORIES.map((cat) => {
+                const isSelected = categoria === cat.name;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    className={`rn-category-chip ${isSelected ? 'selected' : ''}`}
+                    aria-pressed={isSelected}
+                    onClick={() => setCategoria(cat.name)}
+                    style={
+                      isSelected
+                        ? {
+                            backgroundColor: cat.bg,
+                            color: cat.text,
+                            borderColor: cat.color,
+                          }
+                        : undefined
+                    }
+                  >
+                    {cat.name}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {/* Botón Guardar */}
           <button type="submit" className="rn-modal-primary-btn">
-            {/* checkmark-circle-outline icon */}
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 8 }}>
               <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
               <polyline points="22 4 12 14.01 9 11.01" />
             </svg>
-            <span>Guardar Gasto</span>
+            <span>Guardar</span>
           </button>
 
           {/* Botón Cancelar */}
-          <button type="button" className="rn-modal-secondary-btn" onClick={onClose}>
+          <button type="button" className="rn-modal-secondary-btn" onClick={handleCancelClick}>
             Cancelar
           </button>
         </form>
-      </dialog>
-    </div>,
+      </div>
+    </dialog>,
     modalRoot
   );
 }

@@ -1,12 +1,14 @@
 import React from 'react';
 import ExpenseCard from '../components/ExpenseCard';
+import { mockExpenses } from '../data/mockExpenses';
 
-export default function ExpensesScreen({ expenses, onOpenNewExpense }) {
-  const totalGastos = (expenses || []).reduce((acc, gasto) => acc + Number(gasto.monto), 0);
+export default function ExpenseListScreen({ expenses = mockExpenses, onOpenNewExpense }) {
+  const listaGastos = expenses || [];
+  const totalGastos = listaGastos.reduce((acc, gasto) => acc + Number(gasto.monto), 0);
 
   return (
-    <div className="expenses-screen-container fade-in">
-      <div className="expenses-header-row">
+    <main className="expenses-screen-container fade-in">
+      <header className="expenses-header-row">
         <div>
           <h1 className="expenses-title">Listado de Gastos</h1>
           <p className="expenses-subtitle">Tus registros recientes</p>
@@ -22,17 +24,25 @@ export default function ExpensesScreen({ expenses, onOpenNewExpense }) {
           </svg>
           <span className="rn-add-button-text">Nuevo</span>
         </button>
-      </div>
+      </header>
 
-      <div className="expenses-list-container">
-        {(expenses || []).map((item) => (
-          <ExpenseCard key={item.id} expense={item} />
-        ))}
+      <section className="expenses-list-container" aria-label="Gastos registrados">
+        {listaGastos.length > 0 ? (
+          <ul className="expenses-list">
+            {listaGastos.map((item) => (
+              <li key={item.id} className="expenses-list-item">
+                <ExpenseCard expense={item} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="expenses-empty-message">Aún no hay gastos registrados.</p>
+        )}
 
         {/* ListFooterComponent Total Card from Sprint 1 */}
         <div className="rn-total-card">
           <div className="rn-total-header-left">
-            <div className="rn-total-icon-badge">
+            <div className="rn-total-icon-badge" aria-hidden="true">
               {/* wallet-outline icon */}
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
@@ -43,7 +53,7 @@ export default function ExpensesScreen({ expenses, onOpenNewExpense }) {
             <div>
               <div className="rn-total-label">Total Acumulado</div>
               <div className="rn-total-count">
-                {expenses.length} {expenses.length === 1 ? 'gasto registrado' : 'gastos registrados'}
+                {listaGastos.length} {listaGastos.length === 1 ? 'gasto registrado' : 'gastos registrados'}
               </div>
             </div>
           </div>
@@ -51,7 +61,7 @@ export default function ExpensesScreen({ expenses, onOpenNewExpense }) {
             ${totalGastos.toLocaleString('es-AR')}
           </div>
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 }
