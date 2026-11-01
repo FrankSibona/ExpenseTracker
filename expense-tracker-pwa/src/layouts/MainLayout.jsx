@@ -15,7 +15,10 @@ export default function MainLayout() {
       {/* Main Content Area (persistent layout wrapper) */}
       <div className="app-main">
         <InstallBanner />
-        <Outlet />
+        {/* key=pathname force-remounts the screen on route change, triggering the fade-in animation */}
+        <div key={pathname} className="page-transition">
+          <Outlet />
+        </div>
       </div>
 
       {/* Persistent Bottom Navigation Bar (Inicio, Gastos, Ajustes — matching Sprint 1 TabNavigator) */}

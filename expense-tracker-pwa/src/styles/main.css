@@ -100,3 +100,32 @@ a {
 .fade-in {
   animation: fadeIn 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* ============================================================
+   TRANSICIONES ENTRE PANTALLAS (Bonus PWA)
+   Cada cambio de ruta aplica una animación slide-fade.
+   El wrapper .page-transition recibe key=pathname en MainLayout,
+   lo que fuerza el remount del componente y dispara la animación.
+   ============================================================ */
+@keyframes pageFadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-transition {
+  display: contents; /* no altera el layout, solo envuelve */
+  animation: pageFadeSlideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Respeta preferencia del usuario por movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  .page-transition {
+    animation: none;
+  }
+}

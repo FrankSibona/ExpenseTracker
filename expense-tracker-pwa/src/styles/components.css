@@ -914,3 +914,27 @@
   padding: 2px 5px;
   border-radius: 4px;
 }
+
+/* ── Toggle Virtual/Map() button ───────────────────────────────────────── */
+.toggle-virtual-btn {
+  background-color: #e2e8f0;
+  color: #1e293b;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  min-height: 36px;
+  cursor: pointer;
+  border: 1.5px solid #cbd5e1;
+  transition: background-color 0.12s, transform 0.12s;
+  touch-action: manipulation;
+}
+.toggle-virtual-btn:active {
+  background-color: #cbd5e1;
+  transform: scale(0.96);
+}
+.toggle-virtual-btn.active {
+  background-color: #1e293b;
+  color: #fff;
+  border-color: #1e293b;
+}

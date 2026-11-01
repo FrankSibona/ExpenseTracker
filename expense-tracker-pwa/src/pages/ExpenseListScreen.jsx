@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import ExpenseCard from '../components/ExpenseCard';
+import VirtualExpenseList from '../components/VirtualExpenseList';
 import { mockExpenses } from '../data/mockExpenses';
 
 export default function ExpenseListScreen({ expenses = mockExpenses, onOpenNewExpense }) {
+  const [useVirtual, setUseVirtual] = useState(false);
   const listaGastos = expenses || [];
   const totalGastos = listaGastos.reduce((acc, gasto) => acc + Number(gasto.monto), 0);
 
@@ -13,6 +15,14 @@ export default function ExpenseListScreen({ expenses = mockExpenses, onOpenNewEx
           <h1 className="expenses-title">Listado de Gastos</h1>
           <p className="expenses-subtitle">Tus registros recientes</p>
         </div>
+        <button
+          type="button"
+          className={`toggle-virtual-btn${useVirtual ? ' active' : ''}`}
+          onClick={() => setUseVirtual((v) => !v)}
+          title={useVirtual ? 'Usando VirtualList — click para volver a Map()' : 'Usando Map() — click para usar VirtualList'}
+        >
+          {useVirtual ? 'Map()' : 'Virtual'}
+        </button>
         <button
           type="button"
           className="rn-add-button"
@@ -27,7 +37,9 @@ export default function ExpenseListScreen({ expenses = mockExpenses, onOpenNewEx
       </header>
 
       <section className="expenses-list-container" aria-label="Gastos registrados">
-        {listaGastos.length > 0 ? (
+        {useVirtual ? (
+          <VirtualExpenseList items={listaGastos} />
+        ) : listaGastos.length > 0 ? (
           <ul className="expenses-list">
             {listaGastos.map((item) => (
               <li key={item.id} className="expenses-list-item">
