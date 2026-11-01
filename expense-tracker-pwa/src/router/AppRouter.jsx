@@ -2,7 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import MainLayout from '../layouts/MainLayout';
 import HomeScreen from '../pages/HomeScreen';
-import ExpenseListScreen from '../pages/ExpenseListScreen';
+import ExpensesScreen from '../pages/ExpensesScreen';
 import ExpenseDetailScreen from '../pages/ExpenseDetailScreen';
 import SettingsScreen from '../pages/SettingsScreen';
 
@@ -22,7 +22,7 @@ export default function AppRouter({ expenses, onOpenNewExpense, onResetExpenses 
         <Route
           path="expenses"
           element={
-            <ExpenseListScreen
+            <ExpensesScreen
               expenses={expenses}
               onOpenNewExpense={onOpenNewExpense}
             />
