@@ -354,6 +354,40 @@
   padding: 12px 14px;
 }
 
+.expense-detail-actions {
+  margin-top: 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.expense-detail-delete-btn {
+  background-color: #fff1f2;
+  color: #e11d48;
+  border: 1.5px solid #fecdd3;
+  border-radius: 12px;
+  min-height: 48px;
+  padding: 12px 18px;
+  font-size: 14px;
+  font-weight: 700;
+  width: 100%;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s, border-color 0.15s, transform 0.12s;
+  touch-action: manipulation;
+}
+
+.expense-detail-delete-btn:hover {
+  background-color: #ffe4e6;
+  border-color: #fda4af;
+}
+
+.expense-detail-delete-btn:active {
+  background-color: #fecdd3;
+  transform: scale(0.98);
+}
+
 .expense-not-found {
   background-color: #ffffff;
   border: 1px solid #e2e8f0;

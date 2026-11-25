@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { CATEGORIES } from '../data/mockExpenses';
+import { CATEGORIES } from '../data/categories';
+import { useExpenses } from '../context/ExpensesContext';
 
 export default function NewExpenseModal({ isOpen, onClose, onAddExpense }) {
+  const { addExpense } = useExpenses();
   const [nombre, setNombre] = useState('');
   const [monto, setMonto] = useState('');
   const [categoria, setCategoria] = useState(CATEGORIES[0].name);
+  const [notas, setNotas] = useState('');
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -33,7 +36,7 @@ export default function NewExpenseModal({ isOpen, onClose, onAddExpense }) {
 
   const handleBackdropClick = (e) => {
     if (e.target === dialogRef.current) {
-      onClose?.();
+      handleCancelClick();
     }
   };
 
@@ -47,31 +50,39 @@ export default function NewExpenseModal({ isOpen, onClose, onAddExpense }) {
 
   const handleGuardar = (e) => {
     e.preventDefault();
+    const nombreLimpio = nombre.trim();
     const montoNormalizado = String(monto).replace(',', '.').trim();
     const montoNumerico = parseFloat(montoNormalizado);
 
-    if (!nombre.trim() || !Number.isFinite(montoNumerico) || montoNumerico <= 0) {
-      alert('Por favor ingresa un nombre válido y un monto mayor a 0.');
+    // Validación: nombre no vacío y monto mayor a cero
+    if (!nombreLimpio) {
+      alert('Por favor ingresa un nombre para el gasto.');
       return;
     }
 
-    const newExpense = {
-      id: Date.now().toString(),
-      descripcion: nombre.trim(),
-      monto: montoNumerico,
-      categoria: categoria || CATEGORIES[0].name,
-      fecha: new Date().toISOString().split('T')[0],
-      notas: '',
-    };
-
-    console.log('Nuevo gasto registrado:', newExpense);
-
-    if (onAddExpense) {
-      onAddExpense(newExpense);
+    if (!Number.isFinite(montoNumerico) || montoNumerico <= 0) {
+      alert('Por favor ingresa un monto válido mayor a 0.');
+      return;
     }
 
+    const newExpenseData = {
+      title: nombreLimpio,
+      amount: montoNumerico, // monto se guarda como número
+      category: categoria || CATEGORIES[0].name,
+      notes: notas.trim(),
+      createdAt: new Date().toISOString(),
+    };
+
+    // Llamada a addExpense del Context
+    const createdExpense = addExpense(newExpenseData);
+    if (onAddExpense) {
+      onAddExpense(createdExpense);
+    }
+
+    // Limpieza de campos
     setNombre('');
     setMonto('');
+    setNotas('');
     setCategoria(CATEGORIES[0].name);
     handleCancelClick();
   };
@@ -173,6 +184,27 @@ export default function NewExpenseModal({ isOpen, onClose, onAddExpense }) {
                   </button>
                 );
               })}
+            </div>
+          </div>
+
+          {/* Campo Notas (opcional) */}
+          <div className="rn-input-group">
+            <label htmlFor="input-notas" className="rn-input-label">Notas (opcional)</label>
+            <div className="rn-input-wrapper">
+              <svg className="rn-field-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="16" y1="13" x2="8" y2="13" />
+                <line x1="16" y1="17" x2="8" y2="17" />
+              </svg>
+              <input
+                id="input-notas"
+                className="rn-text-input"
+                type="text"
+                placeholder="Ej. Compra semanal de alimentos"
+                value={notas}
+                onChange={(e) => setNotas(e.target.value)}
+              />
             </div>
           </div>
 

@@ -1,14 +1,32 @@
+/**
+ * mockExpenses.js
+ * NOTA: Los datos de ejemplo dejan de ser la fuente de datos de la aplicación (Sprint 3).
+ * Este archivo se mantiene únicamente como referencia histórica.
+ */
+import { CATEGORIES, CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE } from './categories';
+
 export const mockExpenses = [
   {
     id: '1',
+    title: 'Supermercado',
+    amount: 25000,
+    category: 'Alimentación',
+    notes: 'Compra semanal de alimentos frescos, lácteos y artículos de limpieza.',
+    createdAt: '2026-10-20T12:00:00.000Z',
+    // Compatibilidad legacy
     descripcion: 'Supermercado',
     monto: 25000,
-    categoria: 'Comida',
+    categoria: 'Alimentación',
     fecha: '2026-10-20',
     notas: 'Compra semanal de alimentos frescos, lácteos y artículos de limpieza.',
   },
   {
     id: '2',
+    title: 'Combustible',
+    amount: 18000,
+    category: 'Transporte',
+    notes: 'Carga de combustible para traslados diarios de la semana.',
+    createdAt: '2026-10-21T12:00:00.000Z',
     descripcion: 'Combustible',
     monto: 18000,
     categoria: 'Transporte',
@@ -17,6 +35,11 @@ export const mockExpenses = [
   },
   {
     id: '3',
+    title: 'Internet',
+    amount: 32000,
+    category: 'Servicios',
+    notes: 'Pago de factura mensual del servicio de fibra óptica hogar.',
+    createdAt: '2026-10-22T12:00:00.000Z',
     descripcion: 'Internet',
     monto: 32000,
     categoria: 'Servicios',
@@ -25,26 +48,4 @@ export const mockExpenses = [
   },
 ];
 
-export const CATEGORIES = [
-  { id: 'comida', name: 'Comida', color: '#f59e0b', bg: '#fff4e6', text: '#d97706', icon: 'restaurant' },
-  { id: 'transporte', name: 'Transporte', color: '#38bdf8', bg: '#e0f2fe', text: '#0284c7', icon: 'directions_car' },
-  { id: 'servicios', name: 'Servicios', color: '#a855f7', bg: '#f3e8ff', text: '#7c3aed', icon: 'bolt' },
-  { id: 'salud', name: 'Salud', color: '#34d399', bg: '#ecfdf5', text: '#059669', icon: 'medical_services' },
-  { id: 'entretenimiento', name: 'Entretenimiento', color: '#f472b6', bg: '#fdf2f8', text: '#db2777', icon: 'sports_esports' },
-];
-
-// Paleta de colores e íconos idénticos al Sprint 1 (Bonus #rn-s1-us7)
-export const CATEGORY_STYLES = {
-  Comida: { bg: '#fff4e6', text: '#d97706', border: '#f59e0b', icon: 'restaurant-outline' },
-  Transporte: { bg: '#e0f2fe', text: '#0284c7', border: '#38bdf8', icon: 'car-outline' },
-  Servicios: { bg: '#f3e8ff', text: '#7c3aed', border: '#a855f7', icon: 'flash-outline' },
-  Salud: { bg: '#ecfdf5', text: '#059669', border: '#34d399', icon: 'medkit-outline' },
-  Entretenimiento: { bg: '#fdf2f8', text: '#db2777', border: '#f472b6', icon: 'game-controller-outline' },
-};
-
-export const DEFAULT_CATEGORY_STYLE = {
-  bg: '#f1f5f9',
-  text: '#475569',
-  border: '#94a3b8',
-  icon: 'pricetag-outline',
-};
+export { CATEGORIES, CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE };

@@ -1,12 +1,13 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { mockExpenses } from '../data/mockExpenses';
+import { useExpenses } from '../context/ExpensesContext';
 import walletDiag from '../assets/undraw_wallet_diag.png';
 import '../styles/HomeScreen.css';
 
-export default function HomeScreen({ expenses = mockExpenses, onOpenNewExpense }) {
+export default function HomeScreen({ onOpenNewExpense }) {
+  const { expenses } = useExpenses();
   const listaGastos = expenses || [];
-  const total = listaGastos.reduce((acc, curr) => acc + Number(curr.monto), 0);
+  const total = listaGastos.reduce((acc, curr) => acc + Number(curr.amount ?? curr.monto ?? 0), 0);
 
   return (
     <div className="home-screen fade-in">
@@ -41,7 +42,11 @@ export default function HomeScreen({ expenses = mockExpenses, onOpenNewExpense }
             <div className="home-summary-texts">
               <h2 className="home-summary-title">Resumen registrado</h2>
               <p className="home-summary-movements">
-                {listaGastos.length} {listaGastos.length === 1 ? 'movimiento registrado' : 'movimientos registrados'}
+                {listaGastos.length > 0 ? (
+                  `${listaGastos.length} ${listaGastos.length === 1 ? 'movimiento registrado' : 'movimientos registrados'}`
+                ) : (
+                  'Todavía no registraste gastos'
+                )}
               </p>
             </div>
           </div>

@@ -1,7 +1,8 @@
 import React from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import CategoryBadge from '../components/CategoryBadge';
-import { mockExpenses, CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE } from '../data/mockExpenses';
+import { useExpenses } from '../context/ExpensesContext';
+import { CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE } from '../data/categories';
 
 function DetailCategoryIcon({ iconName }) {
   if (iconName === 'restaurant-outline') {
@@ -62,7 +63,18 @@ function DetailCategoryIcon({ iconName }) {
 
 function formatExpenseDate(fechaStr) {
   if (!fechaStr) return 'Sin fecha registrada';
-  const parts = String(fechaStr).split('-');
+  try {
+    const d = new Date(fechaStr);
+    if (!isNaN(d.getTime())) {
+      const day = String(d.getDate()).padStart(2, '0');
+      const month = String(d.getMonth() + 1).padStart(2, '0');
+      const year = d.getFullYear();
+      return `${day}/${month}/${year}`;
+    }
+  } catch {
+    // fallback
+  }
+  const parts = String(fechaStr).split('T')[0].split('-');
   if (parts.length === 3) {
     const [year, month, day] = parts;
     return `${day}/${month}/${year}`;
@@ -70,9 +82,10 @@ function formatExpenseDate(fechaStr) {
   return fechaStr;
 }
 
-export default function ExpenseDetailScreen({ expenses = mockExpenses }) {
+export default function ExpenseDetailScreen() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { expenses, removeExpense } = useExpenses();
 
   const expense = (expenses || []).find((e) => String(e.id) === String(id));
 
@@ -84,8 +97,23 @@ export default function ExpenseDetailScreen({ expenses = mockExpenses }) {
     }
   };
 
+  const handleDelete = () => {
+    if (!expense) return;
+    const confirmed = window.confirm('¿Estás seguro de que querés eliminar este gasto?');
+    if (confirmed) {
+      removeExpense(expense.id);
+      navigate('/expenses', { replace: true });
+    }
+  };
+
+  const title = expense?.title || expense?.descripcion;
+  const amount = Number(expense?.amount ?? expense?.monto ?? 0);
+  const category = expense?.category || expense?.categoria;
+  const notes = expense?.notes ?? expense?.notas;
+  const createdAt = expense?.createdAt || expense?.fecha;
+
   const categoryTheme =
-    (expense?.categoria && CATEGORY_STYLES[expense.categoria]) || DEFAULT_CATEGORY_STYLE;
+    (category && CATEGORY_STYLES[category]) || DEFAULT_CATEGORY_STYLE;
 
   return (
     <main className="expense-detail-screen fade-in">
@@ -113,12 +141,12 @@ export default function ExpenseDetailScreen({ expenses = mockExpenses }) {
               <DetailCategoryIcon iconName={categoryTheme.icon} />
             </div>
             <h1 id="detail-expense-heading" className="expense-detail-title">
-              {expense.descripcion}
+              {title}
             </h1>
             <p className="expense-detail-amount">
-              -${Number(expense.monto).toLocaleString('es-AR')}
+              -${amount.toLocaleString('es-AR')}
             </p>
-            <CategoryBadge categoria={expense.categoria} />
+            <CategoryBadge categoria={category} />
           </div>
 
           <hr className="expense-detail-divider" />
@@ -126,39 +154,57 @@ export default function ExpenseDetailScreen({ expenses = mockExpenses }) {
           <dl className="expense-detail-meta">
             <div className="expense-detail-row">
               <dt className="expense-detail-label">Descripción</dt>
-              <dd className="expense-detail-value">{expense.descripcion}</dd>
+              <dd className="expense-detail-value">{title}</dd>
             </div>
 
             <div className="expense-detail-row">
               <dt className="expense-detail-label">Monto</dt>
               <dd className="expense-detail-value expense-detail-value-amount">
-                ${Number(expense.monto).toLocaleString('es-AR')}
+                ${amount.toLocaleString('es-AR')}
               </dd>
             </div>
 
             <div className="expense-detail-row">
               <dt className="expense-detail-label">Categoría</dt>
               <dd className="expense-detail-value">
-                <CategoryBadge categoria={expense.categoria || 'General'} />
+                <CategoryBadge categoria={category || 'General'} />
               </dd>
             </div>
 
             <div className="expense-detail-row">
               <dt className="expense-detail-label">Fecha</dt>
               <dd className="expense-detail-value">
-                <time dateTime={expense.fecha}>{formatExpenseDate(expense.fecha)}</time>
+                <time dateTime={createdAt}>{formatExpenseDate(createdAt)}</time>
               </dd>
             </div>
 
             <div className="expense-detail-row expense-detail-row-notes">
               <dt className="expense-detail-label">Notas</dt>
               <dd className="expense-detail-notes">
-                {expense.notas && expense.notas.trim()
-                  ? expense.notas
+                {notes && notes.trim()
+                  ? notes
                   : 'Sin notas adicionales registradas para este movimiento.'}
               </dd>
             </div>
           </dl>
+
+          {/* Botón Eliminar gasto con confirmación */}
+          <div className="expense-detail-actions">
+            <button
+              type="button"
+              onClick={handleDelete}
+              className="expense-detail-delete-btn"
+              aria-label="Eliminar gasto"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 8 }}>
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                <line x1="10" y1="11" x2="10" y2="17" />
+                <line x1="14" y1="11" x2="14" y2="17" />
+              </svg>
+              <span>Eliminar Gasto</span>
+            </button>
+          </div>
         </article>
       ) : (
         <section className="expense-not-found" role="alert">
@@ -171,7 +217,7 @@ export default function ExpenseDetailScreen({ expenses = mockExpenses }) {
           </div>
           <h1 className="expense-not-found-title">Gasto no encontrado</h1>
           <p className="expense-not-found-text">
-            No encontramos ningún gasto con el identificador <strong>#{id}</strong>. Es posible que el enlace sea incorrecto o que el registro ya no exista.
+            No encontramos ningún gasto con el identificador <strong>#{id}</strong>. Es posible que el enlace sea incorrecto o que el registro ya haya sido eliminado.
           </p>
           <Link to="/expenses" className="expense-not-found-btn">
             Ver Listado de Gastos

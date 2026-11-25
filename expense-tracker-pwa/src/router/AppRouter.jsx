@@ -6,41 +6,25 @@ import ExpenseListScreen from '../pages/ExpenseListScreen';
 import ExpenseDetailScreen from '../pages/ExpenseDetailScreen';
 import SettingsScreen from '../pages/SettingsScreen';
 
-export default function AppRouter({ expenses, onOpenNewExpense, onResetExpenses }) {
+export default function AppRouter({ onOpenNewExpense }) {
   return (
     <Routes>
       <Route element={<MainLayout />}>
         <Route
           index
-          element={
-            <HomeScreen
-              expenses={expenses}
-              onOpenNewExpense={onOpenNewExpense}
-            />
-          }
+          element={<HomeScreen onOpenNewExpense={onOpenNewExpense} />}
         />
         <Route
           path="expenses"
-          element={
-            <ExpenseListScreen
-              expenses={expenses}
-              onOpenNewExpense={onOpenNewExpense}
-            />
-          }
+          element={<ExpenseListScreen onOpenNewExpense={onOpenNewExpense} />}
         />
         <Route
           path="expenses/:id"
-          element={<ExpenseDetailScreen expenses={expenses} />}
+          element={<ExpenseDetailScreen />}
         />
         <Route
           path="settings"
-          element={
-            <SettingsScreen
-              expenses={expenses}
-              onOpenNewExpense={onOpenNewExpense}
-              onResetExpenses={onResetExpenses}
-            />
-          }
+          element={<SettingsScreen onOpenNewExpense={onOpenNewExpense} />}
         />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

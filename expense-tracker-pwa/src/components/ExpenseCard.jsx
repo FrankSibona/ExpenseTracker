@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import CategoryBadge from './CategoryBadge';
-import { CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE } from '../data/mockExpenses';
+import { CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE } from '../data/categories';
 
 function CategoryVectorIcon({ iconName, color }) {
   if (iconName === 'restaurant-outline') {
@@ -61,8 +61,11 @@ function CategoryVectorIcon({ iconName, color }) {
 }
 
 export default function ExpenseCard({ expense }) {
-  const { id, descripcion, monto, categoria } = expense;
-  const categoryTheme = (categoria && CATEGORY_STYLES[categoria]) || DEFAULT_CATEGORY_STYLE;
+  const { id } = expense;
+  const title = expense.title || expense.descripcion || 'Gasto';
+  const amount = Number(expense.amount ?? expense.monto ?? 0);
+  const category = expense.category || expense.categoria;
+  const categoryTheme = (category && CATEGORY_STYLES[category]) || DEFAULT_CATEGORY_STYLE;
 
   return (
     <article className="expense-card-article">
@@ -72,11 +75,11 @@ export default function ExpenseCard({ expense }) {
         </div>
 
         <div className="rn-info-container">
-          <h2 className="rn-descripcion">{descripcion}</h2>
-          <CategoryBadge categoria={categoria} />
+          <h2 className="rn-descripcion">{title}</h2>
+          <CategoryBadge categoria={category} />
         </div>
 
-        <p className="rn-monto">-${Number(monto).toLocaleString('es-AR')}</p>
+        <p className="rn-monto">-${amount.toLocaleString('es-AR')}</p>
       </Link>
     </article>
   );

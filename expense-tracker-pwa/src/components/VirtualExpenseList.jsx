@@ -37,7 +37,7 @@ export default function VirtualExpenseList({ items = [], onSelectItem }) {
   });
 
   if (items.length === 0) {
-    return <p className="expenses-empty-message">Aún no hay gastos registrados.</p>;
+    return <p className="expenses-empty-message">Todavía no registraste gastos.</p>;
   }
 
   return (

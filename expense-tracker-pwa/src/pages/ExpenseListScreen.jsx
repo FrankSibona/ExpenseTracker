@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import ExpenseCard from '../components/ExpenseCard';
 import VirtualExpenseList from '../components/VirtualExpenseList';
-import { mockExpenses } from '../data/mockExpenses';
+import { useExpenses } from '../context/ExpensesContext';
 
-export default function ExpenseListScreen({ expenses = mockExpenses, onOpenNewExpense }) {
+export default function ExpenseListScreen({ onOpenNewExpense }) {
+  const { expenses } = useExpenses();
   const [useVirtual, setUseVirtual] = useState(false);
   const listaGastos = expenses || [];
-  const totalGastos = listaGastos.reduce((acc, gasto) => acc + Number(gasto.monto), 0);
+  const totalGastos = listaGastos.reduce((acc, gasto) => acc + Number(gasto.amount ?? gasto.monto ?? 0), 0);
 
   return (
     <main className="expenses-screen-container fade-in">
@@ -48,7 +49,7 @@ export default function ExpenseListScreen({ expenses = mockExpenses, onOpenNewEx
             ))}
           </ul>
         ) : (
-          <p className="expenses-empty-message">Aún no hay gastos registrados.</p>
+          <p className="expenses-empty-message">Todavía no registraste gastos.</p>
         )}
 
         {/* ListFooterComponent Total Card from Sprint 1 */}
@@ -65,7 +66,9 @@ export default function ExpenseListScreen({ expenses = mockExpenses, onOpenNewEx
             <div>
               <div className="rn-total-label">Total Acumulado</div>
               <div className="rn-total-count">
-                {listaGastos.length} {listaGastos.length === 1 ? 'gasto registrado' : 'gastos registrados'}
+                {listaGastos.length === 0
+                  ? '0 gastos registrados'
+                  : `${listaGastos.length} ${listaGastos.length === 1 ? 'gasto registrado' : 'gastos registrados'}`}
               </div>
             </div>
           </div>

@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import usePWAInstall from '../hooks/usePWAInstall';
-import { mockExpenses } from '../data/mockExpenses';
+import { useExpenses } from '../context/ExpensesContext';
 
 export default function SettingsScreen({
-  expenses = mockExpenses,
   onOpenNewExpense,
   onResetExpenses,
 }) {
   const { isInstalled } = usePWAInstall();
+  const { expenses } = useExpenses();
   const [recordatorios, setRecordatorios] = useState(true);
   const [alertasPresupuesto, setAlertasPresupuesto] = useState(true);
   const [resumenSemanal, setResumenSemanal] = useState(false);
