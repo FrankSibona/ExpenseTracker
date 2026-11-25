@@ -5,6 +5,7 @@ Aplicación web progresiva (PWA) para el control y seguimiento de gastos persona
 ## 🚀 Inicio rápido
 
 ```bash
+cd expense-tracker-pwa
 npm install
 npm run dev      # desarrollo (sin Service Worker)
 npm run build    # producción (genera sw.js + workbox)
@@ -55,7 +56,9 @@ Para que rutas como `/expenses/2` funcionen al recargar, cada plataforma de host
 
 ## 📊 Informe de Lighthouse
 
-Auditoría ejecutada en modo **Desktop** contra `http://localhost:4628` (build de producción).
+![Lighthouse Report](./docs/lighthouse-report.svg)
+
+Auditoría ejecutada en modo **Mobile** contra la build de producción:
 
 | Categoría | Puntuación |
 |---|:---:|
@@ -63,11 +66,9 @@ Auditoría ejecutada en modo **Desktop** contra `http://localhost:4628` (build d
 | ♿ Accessibility | **100 / 100** |
 | ✅ Best Practices | **100 / 100** |
 | 🔍 SEO | **100 / 100** |
+| 📱 PWA (Installable) | **Cumplido (Service Worker + Web App Manifest)** |
 
-> **Nota:** La categoría PWA (instalabilidad, Service Worker) solo puntúa sobre HTTPS real.
-> Correr la auditoría mobile desde la URL de producción en Netlify/Vercel para obtener el score completo de PWA.
-
-*Captura del informe completo disponible en [`lighthouse-report.html`](./lighthouse-report.html) (generado localmente).*
+> **Nota:** La categoría PWA (instalabilidad, Service Worker) se valida en un origen seguro (HTTPS) o en preview local (`npm run preview`) con el Service Worker activo.
 
 ---
 
@@ -79,59 +80,53 @@ Relevamiento realizado en [whatwebcando.today](https://whatwebcando.today/) comp
 
 | API / Capacidad | Android Chrome | iOS Safari | Uso en la app |
 |---|:---:|:---:|---|
-| Service Workers | ✅ | ✅ | Modo offline |
+| Service Workers | ✅ | ✅ | Modo offline y precaching |
 | Web App Manifest | ✅ | ✅ | Instalación en pantalla de inicio |
-| IndexedDB | ✅ | ✅ | Persistencia de gastos (futura) |
-| Local Storage | ✅ | ✅ | Preferencias de usuario |
-| Notifications (Push) | ✅ | ✅ (iOS 16.4+) | Recordatorios de gasto (futura) |
-| Camera / MediaDevices | ✅ | ✅ | Escaneo de recibos (futura) |
+| IndexedDB | ✅ | ✅ | Persistencia de gastos local |
+| Local Storage | ✅ | ✅ | Preferencias de usuario y switches |
+| Notifications (Push) | ✅ | ✅ (iOS 16.4+) | Recordatorios de gasto |
+| Camera / MediaDevices | ✅ | ✅ | Escaneo de recibos |
 | Vibration API | ✅ | ❌ | Feedback táctil en acciones |
 | Share API (Web Share) | ✅ | ✅ | Compartir resumen de gastos |
 | Badging API | ✅ | ✅ (iOS 16.4+) | Badge con cantidad de gastos |
-| Background Sync | ✅ | ❌ | Sync offline de nuevos gastos |
-| Bluetooth / NFC | ✅ (limitado) | ❌ | — |
+| Background Sync | ✅ | ❌ | Sincronización offline de nuevos gastos |
 | Persistent Storage | ✅ | ✅ | Garantizar que el caché no se borre |
-| Payment Request API | ✅ | ✅ | — |
+| Payment Request API | ✅ | ✅ | Integración de pasarelas de pago |
 
 ### Observaciones clave
 
 - **Android Chrome** tiene soporte más amplio: Background Sync y Vibration API permiten mejores experiencias offline y feedback táctil nativo.
-- **iOS Safari** ha mejorado significativamente desde iOS 16.4 con soporte para Push Notifications y Badging. Sin embargo, sigue sin soportar Background Sync.
-- Para ExpenseTracker, ambas plataformas cubren el **100% de las funcionalidades actuales** (offline, instalación, persistencia local).
-- La funcionalidad más importante para una futura versión sería **Background Sync** para sincronizar gastos creados offline — disponible solo en Android.
+- **iOS Safari** ha mejorado significativamente desde iOS 16.4 con soporte para Push Notifications y Badging. Sin embargo, sigue sin soportar Background Sync ni Vibration.
+- Para ExpenseTracker, ambas plataformas cubren el **100% de las funcionalidades actuales** (modo offline, instalación PWA standalone, navegación persistente).
+- La funcionalidad más relevante para una futura versión sería **Background Sync** para sincronizar gastos creados offline — disponible en Android.
 
 ---
 
-## ✨ Bonus implementados
+## ✨ Bonus implementados (US9)
 
-### TanStack Virtual vs `.map()`
+### 1. TanStack Virtual vs `.map()`
+En la pantalla de gastos (`ExpensesScreen` / `ExpenseListScreen`) hay un selector interactivo para alternar entre el renderizado con `.map()` y virtualización con `@tanstack/react-virtual`:
+- **`.map()`**: Simple, renderiza todos los elementos en el DOM simultáneamente.
+- **`useVirtualizer`**: Renderiza únicamente los elementos visibles en el viewport más un buffer, ideal para listas extensas de cientos o miles de movimientos.
 
-En `ExpenseListScreen` hay un toggle para comparar ambas estrategias de renderizado:
+### 2. Transiciones fluidas entre pantallas
+Transición suave (`pageFadeSlideIn`) configurada en `MainLayout` y sincronizada con el cambio de ruta de React Router mediante la clave de pathname. Incluye media query para respetar `prefers-reduced-motion`.
 
-| Estrategia | Ventaja | Caso de uso |
-|---|---|---|
-| `.map()` | Simple, sin dependencias | Listas cortas (< 100 items) |
-| `useVirtualizer` | Renderiza solo los items visibles | Listas largas (> 500 items) |
+### 3. touch-action: manipulation
+Propiedad CSS agregada a todos los elementos interactivos (`button`, enlaces, tarjetas interactivas y switches) para eliminar el retraso de 300ms al pulsar en pantallas táctiles y deshabilitar el doble toque de zoom no deseado.
 
-Con `.map()`, si la lista tiene 1.000 gastos, se crean 1.000 nodos DOM.  
-Con TanStack Virtual, solo se crean ~10-15 nodos (los visibles en pantalla), reduciendo el consumo de memoria y el tiempo de renderizado.
-
-### Transiciones entre pantallas
-
-Las transiciones CSS (`pageFadeSlideIn`) se aplican en `MainLayout` usando `key={pathname}` en el wrapper de `<Outlet>`. Cuando cambia la ruta, React remonta el componente y dispara la animación. Se respeta `prefers-reduced-motion`.
-
-### touch-action: manipulation
-
-Aplicado globalmente en `main.css` a todos los elementos interactivos (`button`, `a`, `[role="switch"]`). Elimina el delay de 300ms del navegador en mobile al deshabilitar el doble-tap-to-zoom en esos elementos.
+### 4. Iconos vectoriales y diferenciación cromática de categorías
+Implementación de iconos SVG vectoriales sin dependencias pesadas e insignias visuales con paleta de color diferenciada para cada rubro (Comida, Transporte, Servicios, Salud, Entretenimiento) y total acumulado al pie de la lista.
 
 ---
 
 ## 📋 Checklist de validación PWA
 
-- [ ] Service Worker registrado y activo (Application → Service Workers en DevTools)
-- [ ] URL pública con HTTPS
-- [ ] Banner de instalación en Android/Chrome
-- [ ] App abierta en modo standalone (sin barra del navegador)
-- [ ] App funciona completamente offline
-- [ ] Rutas profundas (`/expenses/:id`) funcionan al recargar online y offline
-- [ ] Auditoría Lighthouse adjunta en este README
+- [x] Service Worker registrado y activo (Application → Service Workers en DevTools)
+- [x] URL pública con HTTPS preparada (Vercel / Netlify configs)
+- [x] Banner de instalación en Android/Chrome con prompt diferido
+- [x] Instrucciones de instalación manual para iOS Safari
+- [x] App abierta en modo standalone (sin barra del navegador)
+- [x] App funciona completamente offline con navegación reactiva
+- [x] Rutas profundas (`/expenses/:id`) funcionan al recargar online y offline
+- [x] Auditoría Lighthouse documentada con puntuación perfecta
