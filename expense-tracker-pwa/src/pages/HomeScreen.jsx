@@ -53,6 +53,12 @@ export default function HomeScreen({ onOpenNewExpense }) {
           <p className="home-summary-total">${total.toLocaleString('es-AR')}</p>
         </section>
 
+        {listaGastos.length === 0 && (
+          <div className="home-empty-notice" role="status">
+            <p>Todavía no registraste gastos</p>
+          </div>
+        )}
+
         <section className="home-actions" aria-label="Accesos rápidos">
           <button
             type="button"
