@@ -1,6 +1,17 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import {
+  collection,
+  query,
+  orderBy,
+  onSnapshot,
+  addDoc,
+  deleteDoc,
+  doc,
+  serverTimestamp,
+} from 'firebase/firestore';
+import { db } from '../services/firebase';
 
-// Claves de almacenamiento compartidas con React Native
+// Claves de almacenamiento
 export const EXPENSES_STORAGE_KEY = '@expensetracker/expenses';
 export const SETTINGS_STORAGE_KEY = '@expensetracker/settings';
 
@@ -13,27 +24,16 @@ export const DEFAULT_SETTINGS = {
   darkMode: false,
 };
 
-// Lectura síncrona segura con try/catch para inicializar useState
-function loadStoredExpenses() {
-  try {
-    const raw = localStorage.getItem(EXPENSES_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch (err) {
-    console.error('[ExpensesContext] Error al leer gastos de localStorage, inicializando vacío:', err);
-    return [];
-  }
-}
-
 function loadStoredSettings() {
   try {
     const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw);
-    return typeof parsed === 'object' && parsed !== null ? { ...DEFAULT_SETTINGS, ...parsed } : DEFAULT_SETTINGS;
+    return typeof parsed === 'object' && parsed !== null
+      ? { ...DEFAULT_SETTINGS, ...parsed }
+      : DEFAULT_SETTINGS;
   } catch (err) {
-    console.error('[ExpensesContext] Error al leer ajustes de localStorage, inicializando por defecto:', err);
+    console.error('[ExpensesContext] Error al leer ajustes de localStorage:', err);
     return DEFAULT_SETTINGS;
   }
 }
@@ -41,59 +41,121 @@ function loadStoredSettings() {
 const ExpensesContext = createContext(null);
 
 export function ExpensesProvider({ children }) {
-  // Inicialización síncrona: evita el render vacío inicial
-  const [expenses, setExpenses] = useState(() => loadStoredExpenses());
+  const [expenses, setExpenses] = useState([]);
   const [settings, setSettings] = useState(() => loadStoredSettings());
-  const [isLoaded] = useState(true);
+  const [isLoaded, setIsLoaded] = useState(false);
 
-  // Persistir gastos en localStorage ante cada cambio
+  // 1. Escuchar gastos en tiempo real desde Cloud Firestore con onSnapshot
   useEffect(() => {
-    if (!isLoaded) return;
+    let unsubscribe = () => {};
+
     try {
-      localStorage.setItem(EXPENSES_STORAGE_KEY, JSON.stringify(expenses));
-    } catch (err) {
-      console.error('[ExpensesContext] Error al guardar gastos en localStorage:', err);
-    }
-  }, [expenses, isLoaded]);
+      const q = query(collection(db, 'expenses'), orderBy('createdAt', 'desc'));
 
-  // Persistir ajustes en localStorage ante cada cambio
+      unsubscribe = onSnapshot(
+        q,
+        (snapshot) => {
+          const items = snapshot.docs.map((docSnap) => {
+            const data = docSnap.data({ serverTimestamps: 'estimate' });
+
+            let createdAt = new Date().toISOString();
+            if (data.createdAt) {
+              if (typeof data.createdAt.toDate === 'function') {
+                createdAt = data.createdAt.toDate().toISOString();
+              } else if (data.createdAt instanceof Date) {
+                createdAt = data.createdAt.toISOString();
+              } else if (typeof data.createdAt === 'string') {
+                createdAt = data.createdAt;
+              }
+            }
+
+            const title = (data.title || data.descripcion || '').trim();
+            const amount = Number(data.amount ?? data.monto ?? 0);
+            const category = data.category || data.categoria || 'Alimentación';
+            const notes = (data.notes ?? data.notas ?? '').trim();
+
+            return {
+              id: docSnap.id,
+              title,
+              amount,
+              category,
+              notes,
+              createdAt,
+              // Aliases para compatibilidad con vistas existentes
+              descripcion: title,
+              monto: amount,
+              categoria: category,
+              notas: notes,
+              fecha: createdAt,
+            };
+          });
+
+          setExpenses(items);
+          setIsLoaded(true);
+        },
+        (error) => {
+          console.error('[ExpensesContext] Error en onSnapshot de Firestore:', error);
+          setIsLoaded(true);
+        }
+      );
+    } catch (err) {
+      console.error('[ExpensesContext] Error al inicializar listener de Firestore:', err);
+      setIsLoaded(true);
+    }
+
+    return () => {
+      unsubscribe();
+    };
+  }, []);
+
+  // 2. Persistir únicamente ajustes en localStorage
   useEffect(() => {
-    if (!isLoaded) return;
     try {
       localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
     } catch (err) {
       console.error('[ExpensesContext] Error al guardar ajustes en localStorage:', err);
     }
-  }, [settings, isLoaded]);
+  }, [settings]);
 
+  // 3. Alta de gasto con serverTimestamp() en Firestore sin bloquear con await (Optimistic UI)
   const addExpense = (data) => {
     const title = (data.title || data.descripcion || '').trim();
     const amount = Number(data.amount ?? data.monto ?? 0);
     const category = data.category || data.categoria || 'Alimentación';
     const notes = (data.notes ?? data.notas ?? '').trim();
-    const createdAt = data.createdAt || data.fecha || new Date().toISOString();
 
-    const newExpense = {
-      id: data.id || Math.random().toString(36).substring(2, 9),
+    const newDocData = {
       title,
       amount,
       category,
       notes,
-      createdAt,
-      // Alias para compatibilidad total con vistas existentes
+      createdAt: serverTimestamp(),
+    };
+
+    addDoc(collection(db, 'expenses'), newDocData).catch((err) => {
+      console.error('[ExpensesContext] Error al agregar gasto en Firestore:', err);
+    });
+
+    return {
+      title,
+      amount,
+      category,
+      notes,
+      createdAt: new Date().toISOString(),
       descripcion: title,
       monto: amount,
       categoria: category,
       notas: notes,
-      fecha: createdAt,
+      fecha: new Date().toISOString(),
     };
-
-    setExpenses((prev) => [newExpense, ...prev]);
-    return newExpense;
   };
 
+  // 4. Baja de gasto con deleteDoc() en Firestore
   const removeExpense = (id) => {
-    setExpenses((prev) => prev.filter((item) => String(item.id) !== String(id)));
+    if (!id) return;
+    deleteDoc(doc(db, 'expenses', String(id))).catch((err) => {
+      console.error('[ExpensesContext] Error al eliminar gasto en Firestore:', err);
+    });
   };
 
   const updateSettings = (newSettings) => {
