@@ -1,10 +1,70 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useContext, useState, useEffect } from 'react';
+
+// Claves de almacenamiento compartidas con React Native
+export const EXPENSES_STORAGE_KEY = '@expensetracker/expenses';
+export const SETTINGS_STORAGE_KEY = '@expensetracker/settings';
+
+export const DEFAULT_SETTINGS = {
+  recordatorios: true,
+  alertasPresupuesto: true,
+  resumenSemanal: false,
+  // Compatibilidad con React Native
+  notifications: true,
+  darkMode: false,
+};
+
+// Lectura síncrona segura con try/catch para inicializar useState
+function loadStoredExpenses() {
+  try {
+    const raw = localStorage.getItem(EXPENSES_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (err) {
+    console.error('[ExpensesContext] Error al leer gastos de localStorage, inicializando vacío:', err);
+    return [];
+  }
+}
+
+function loadStoredSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return DEFAULT_SETTINGS;
+    const parsed = JSON.parse(raw);
+    return typeof parsed === 'object' && parsed !== null ? { ...DEFAULT_SETTINGS, ...parsed } : DEFAULT_SETTINGS;
+  } catch (err) {
+    console.error('[ExpensesContext] Error al leer ajustes de localStorage, inicializando por defecto:', err);
+    return DEFAULT_SETTINGS;
+  }
+}
 
 const ExpensesContext = createContext(null);
 
 export function ExpensesProvider({ children }) {
-  const [expenses, setExpenses] = useState([]);
+  // Inicialización síncrona: evita el render vacío inicial
+  const [expenses, setExpenses] = useState(() => loadStoredExpenses());
+  const [settings, setSettings] = useState(() => loadStoredSettings());
   const [isLoaded] = useState(true);
+
+  // Persistir gastos en localStorage ante cada cambio
+  useEffect(() => {
+    if (!isLoaded) return;
+    try {
+      localStorage.setItem(EXPENSES_STORAGE_KEY, JSON.stringify(expenses));
+    } catch (err) {
+      console.error('[ExpensesContext] Error al guardar gastos en localStorage:', err);
+    }
+  }, [expenses, isLoaded]);
+
+  // Persistir ajustes en localStorage ante cada cambio
+  useEffect(() => {
+    if (!isLoaded) return;
+    try {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
+    } catch (err) {
+      console.error('[ExpensesContext] Error al guardar ajustes en localStorage:', err);
+    }
+  }, [settings, isLoaded]);
 
   const addExpense = (data) => {
     const title = (data.title || data.descripcion || '').trim();
@@ -36,6 +96,17 @@ export function ExpensesProvider({ children }) {
     setExpenses((prev) => prev.filter((item) => String(item.id) !== String(id)));
   };
 
+  const updateSettings = (newSettings) => {
+    setSettings((prev) => ({
+      ...prev,
+      ...(typeof newSettings === 'function' ? newSettings(prev) : newSettings),
+    }));
+  };
+
+  const resetExpenses = (newExpenses = []) => {
+    setExpenses(newExpenses);
+  };
+
   return (
     <ExpensesContext.Provider
       value={{
@@ -43,6 +114,9 @@ export function ExpensesProvider({ children }) {
         isLoaded,
         addExpense,
         removeExpense,
+        settings,
+        updateSettings,
+        resetExpenses,
       }}
     >
       {children}
