@@ -3,7 +3,7 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE } from '../data/categories';
 
-export default function ExpenseItem({ descripcion, title, monto, amount, categoria, category, onPress }) {
+export default function ExpenseItem({ descripcion, title, monto, amount, categoria, category, hasPendingWrites, onPress }) {
     const itemTitle = title || descripcion;
     const itemAmount = Number(amount ?? monto ?? 0);
     const itemCategory = category || categoria;
@@ -21,13 +21,21 @@ export default function ExpenseItem({ descripcion, title, monto, amount, categor
 
             <View style={styles.infoContainer}>
                 <Text style={styles.descripcion} numberOfLines={1}>{itemTitle}</Text>
-                {itemCategory ? (
-                    <View style={[styles.badge, { backgroundColor: categoryTheme.bg }]}>
-                        <Text style={[styles.badgeText, { color: categoryTheme.text }]}>
-                            {itemCategory}
-                        </Text>
-                    </View>
-                ) : null}
+                <View style={styles.badgesRow}>
+                    {itemCategory ? (
+                        <View style={[styles.badge, { backgroundColor: categoryTheme.bg }]}>
+                            <Text style={[styles.badgeText, { color: categoryTheme.text }]}>
+                                {itemCategory}
+                            </Text>
+                        </View>
+                    ) : null}
+                    {hasPendingWrites ? (
+                        <View style={styles.pendingBadge}>
+                            <Ionicons name="cloud-offline-outline" size={11} color="#b45309" style={{ marginRight: 3 }} />
+                            <Text style={styles.pendingBadgeText}>Pendiente sync</Text>
+                        </View>
+                    ) : null}
+                </View>
             </View>
 
             <Text style={styles.monto}>-${itemAmount.toLocaleString('es-AR')}</Text>
@@ -85,6 +93,27 @@ const styles = StyleSheet.create({
         paddingHorizontal: 8,
         paddingVertical: 2,
         borderRadius: 6,
+    },
+    badgesRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        gap: 6,
+    },
+    pendingBadge: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: '#fef3c7',
+        borderWidth: 1,
+        borderColor: '#fcd34d',
+        paddingHorizontal: 6,
+        paddingVertical: 2,
+        borderRadius: 6,
+    },
+    pendingBadgeText: {
+        fontSize: 10,
+        fontWeight: '700',
+        color: '#b45309',
     },
     badgeText: {
         fontSize: 11,
