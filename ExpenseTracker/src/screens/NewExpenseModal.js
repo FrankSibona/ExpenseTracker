@@ -9,13 +9,24 @@ import {
     KeyboardAvoidingView,
     Platform,
     ScrollView,
+    Image,
+    ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useExpenses } from '../context/ExpensesContext';
 import { CATEGORIES } from '../data/categories';
+import { useReceiptPicker } from '../hooks/useReceiptPicker';
 
 export default function NewExpenseModal({ navigation }) {
     const { addExpense } = useExpenses();
+    const {
+        receiptUri,
+        isProcessing,
+        takePhoto,
+        pickFromGallery,
+        clearReceipt,
+    } = useReceiptPicker();
+
     const [nombre, setNombre] = useState('');
     const [monto, setMonto] = useState('');
     const [categoria, setCategoria] = useState(CATEGORIES[0]?.name || 'Alimentación');
@@ -51,6 +62,7 @@ export default function NewExpenseModal({ navigation }) {
         setNombre('');
         setMonto('');
         setNotas('');
+        clearReceipt();
         if (navigation && navigation.goBack) {
             navigation.goBack();
         }
@@ -143,10 +155,68 @@ export default function NewExpenseModal({ navigation }) {
                         />
                     </View>
 
+                    {/* Sección Comprobante (US #3) */}
+                    <View style={styles.inputGroup}>
+                        <Text style={styles.label}>Comprobante (opcional)</Text>
+
+                        {isProcessing ? (
+                            <View style={styles.processingBox}>
+                                <ActivityIndicator size="small" color="#1e293b" />
+                                <Text style={styles.processingText}>Optimizando imagen...</Text>
+                            </View>
+                        ) : receiptUri ? (
+                            <View style={styles.previewContainer}>
+                                <Image
+                                    source={{ uri: receiptUri }}
+                                    style={styles.previewImage}
+                                />
+                                <View style={styles.previewActionsRow}>
+                                    <TouchableOpacity
+                                        style={styles.retakeButton}
+                                        onPress={takePhoto}
+                                        activeOpacity={0.85}
+                                    >
+                                        <Ionicons name="camera-reverse-outline" size={16} color="#1e293b" />
+                                        <Text style={styles.retakeButtonText}>Volver a tomar</Text>
+                                    </TouchableOpacity>
+
+                                    <TouchableOpacity
+                                        style={styles.removeButton}
+                                        onPress={clearReceipt}
+                                        activeOpacity={0.85}
+                                    >
+                                        <Ionicons name="trash-outline" size={16} color="#dc2626" />
+                                        <Text style={styles.removeButtonText}>Quitar</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
+                        ) : (
+                            <View style={styles.receiptButtonsRow}>
+                                <TouchableOpacity
+                                    style={styles.receiptButton}
+                                    onPress={takePhoto}
+                                    activeOpacity={0.85}
+                                >
+                                    <Text style={styles.receiptButtonText}>📷 Fotografiar comprobante</Text>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                    style={styles.receiptButton}
+                                    onPress={pickFromGallery}
+                                    activeOpacity={0.85}
+                                >
+                                    <Ionicons name="images-outline" size={16} color="#334155" style={{ marginRight: 6 }} />
+                                    <Text style={styles.receiptButtonText}>Elegir de la galería</Text>
+                                </TouchableOpacity>
+                            </View>
+                        )}
+                    </View>
+
                     {/* Botón Guardar */}
                     <TouchableOpacity
-                        style={styles.primaryButton}
+                        style={[styles.primaryButton, isProcessing && styles.buttonDisabled]}
                         onPress={handleGuardar}
+                        disabled={isProcessing}
                         activeOpacity={0.85}
                     >
                         <Ionicons name="checkmark-circle-outline" size={20} color="#ffffff" style={styles.buttonIcon} />
@@ -272,6 +342,96 @@ const styles = StyleSheet.create({
     chipTextSelected: {
         color: '#ffffff',
     },
+    receiptButtonsRow: {
+        flexDirection: 'row',
+        gap: 10,
+    },
+    receiptButton: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 12,
+        paddingHorizontal: 10,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: '#cbd5e1',
+        backgroundColor: '#f8fafc',
+    },
+    receiptButtonText: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: '#334155',
+        textAlign: 'center',
+    },
+    processingBox: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 18,
+        borderRadius: 12,
+        borderWidth: 1,
+        borderColor: '#cbd5e1',
+        backgroundColor: '#f8fafc',
+        gap: 8,
+    },
+    processingText: {
+        fontSize: 13,
+        color: '#475569',
+        fontWeight: '600',
+    },
+    previewContainer: {
+        borderWidth: 1,
+        borderColor: '#cbd5e1',
+        borderRadius: 12,
+        padding: 10,
+        backgroundColor: '#f8fafc',
+    },
+    previewImage: {
+        width: '100%',
+        height: 180,
+        borderRadius: 8,
+        marginBottom: 10,
+        resizeMode: 'cover',
+    },
+    previewActionsRow: {
+        flexDirection: 'row',
+        gap: 10,
+    },
+    retakeButton: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 10,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: '#cbd5e1',
+        backgroundColor: '#ffffff',
+        gap: 6,
+    },
+    retakeButtonText: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: '#1e293b',
+    },
+    removeButton: {
+        flex: 1,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingVertical: 10,
+        borderRadius: 10,
+        borderWidth: 1,
+        borderColor: '#fecaca',
+        backgroundColor: '#fef2f2',
+        gap: 6,
+    },
+    removeButtonText: {
+        fontSize: 13,
+        fontWeight: '600',
+        color: '#dc2626',
+    },
     primaryButton: {
         backgroundColor: '#1e293b',
         paddingVertical: 15,
@@ -285,6 +445,9 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.18,
         shadowRadius: 6,
         elevation: 3,
+    },
+    buttonDisabled: {
+        opacity: 0.6,
     },
     primaryButtonText: {
         color: '#ffffff',
