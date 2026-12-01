@@ -82,9 +82,11 @@ export function ExpensesProvider({ children }) {
 
             unsubscribe = onSnapshot(
                 q,
+                { includeMetadataChanges: true },
                 (snapshot) => {
                     const items = snapshot.docs.map((docSnap) => {
                         const data = docSnap.data({ serverTimestamps: 'estimate' });
+                        const hasPendingWrites = Boolean(docSnap.metadata?.hasPendingWrites);
 
                         let createdAt = new Date().toISOString();
                         if (data.createdAt) {
@@ -109,6 +111,7 @@ export function ExpensesProvider({ children }) {
                             category,
                             notes,
                             createdAt,
+                            hasPendingWrites,
                             // Alias para compatibilidad con vistas existentes
                             descripcion: title,
                             monto: amount,

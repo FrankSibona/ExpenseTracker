@@ -41,6 +41,7 @@ export default function ExpensesScreen({ navigation }) {
                             title={item.title || item.descripcion}
                             amount={item.amount ?? item.monto}
                             category={item.category || item.categoria}
+                            hasPendingWrites={item.hasPendingWrites}
                             onPress={() => navigation.navigate('ExpenseDetail', { id: item.id })}
                         />
                     )}

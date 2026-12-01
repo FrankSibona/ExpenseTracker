@@ -70,6 +70,13 @@ export default function ExpenseDetailScreen({ route, navigation }) {
                 <View style={styles.divider} />
 
                 <View style={styles.row}>
+                    <Text style={styles.label}>Estado:</Text>
+                    <Text style={[styles.value, { color: expense.hasPendingWrites ? '#d97706' : '#059669' }]}>
+                        {expense.hasPendingWrites ? 'Pendiente de sincronizar (Offline)' : 'Sincronizado en Firestore'}
+                    </Text>
+                </View>
+
+                <View style={styles.row}>
                     <Text style={styles.label}>Fecha:</Text>
                     <Text style={styles.value}>
                         {createdAt ? new Date(createdAt).toLocaleDateString('es-AR') : 'Sin fecha'}

@@ -61,8 +61,12 @@ export default function TabNavigator() {
                 component={SettingsScreen}
                 options={{
                     tabBarLabel: 'Ajustes',
-                    tabBarIcon: () => (
-                        <Text style={{ fontSize: 20 }}>⚙️</Text>
+                    tabBarIcon: ({ color, size, focused }) => (
+                        <Ionicons
+                            name={focused ? 'settings' : 'settings-outline'}
+                            size={size || 22}
+                            color={color}
+                        />
                     ),
                 }}
             />
