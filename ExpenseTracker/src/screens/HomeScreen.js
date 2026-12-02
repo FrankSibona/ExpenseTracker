@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import { useTheme } from '../theme/theme';
 import { StyleSheet, Text, View, TouchableOpacity, Image, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useExpenses } from '../context/ExpensesContext';
 
 export default function HomeScreen({ navigation }) {
+    const { colors } = useTheme();
+    const styles = useMemo(() => createStyles(colors), [colors]);
     const { expenses } = useExpenses();
     const listaGastos = expenses || [];
     const total = listaGastos.reduce((acc, curr) => acc + Number(curr.amount ?? curr.monto ?? 0), 0);
@@ -60,7 +63,7 @@ export default function HomeScreen({ navigation }) {
                     onPress={() => navigation.navigate('NewExpenseModal')}
                     activeOpacity={0.85}
                 >
-                    <Ionicons name="add-circle-outline" size={20} color="#1e293b" style={styles.buttonIcon} />
+                    <Ionicons name="add-circle-outline" size={20} color={colors.text} style={styles.buttonIcon} />
                     <Text style={styles.secondaryButtonText}>Cargar Nuevo Gasto</Text>
                 </TouchableOpacity>
             </View>
@@ -68,10 +71,10 @@ export default function HomeScreen({ navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
     container: {
         flexGrow: 1,
-        backgroundColor: '#f8fafc',
+        backgroundColor: colors.background,
         alignItems: 'center',
         justifyContent: 'center',
         paddingHorizontal: 24,
@@ -90,17 +93,17 @@ const styles = StyleSheet.create({
         fontSize: 30,
         fontWeight: '800',
         marginBottom: 6,
-        color: '#0f172a',
+        color: colors.text,
     },
     subtitle: {
         fontSize: 17,
         fontWeight: '500',
         marginBottom: 24,
-        color: '#64748b',
+        color: colors.textMuted,
     },
     summaryCard: {
         width: '100%',
-        backgroundColor: '#1e293b',
+        backgroundColor: colors.hero,
         borderRadius: 16,
         padding: 20,
         marginBottom: 24,
@@ -136,7 +139,7 @@ const styles = StyleSheet.create({
         gap: 12,
     },
     primaryButton: {
-        backgroundColor: '#1e293b',
+        backgroundColor: colors.primary,
         paddingVertical: 15,
         borderRadius: 12,
         flexDirection: 'row',
@@ -154,9 +157,9 @@ const styles = StyleSheet.create({
         fontWeight: '700',
     },
     secondaryButton: {
-        backgroundColor: '#ffffff',
+        backgroundColor: colors.card,
         borderWidth: 1,
-        borderColor: '#cbd5e1',
+        borderColor: colors.borderStrong,
         paddingVertical: 15,
         borderRadius: 12,
         flexDirection: 'row',
@@ -169,7 +172,7 @@ const styles = StyleSheet.create({
         elevation: 1,
     },
     secondaryButtonText: {
-        color: '#1e293b',
+        color: colors.text,
         fontSize: 15,
         fontWeight: '600',
     },

@@ -7,6 +7,7 @@ import {
     onSnapshot,
     addDoc,
     deleteDoc,
+    updateDoc,
     doc,
     serverTimestamp,
 } from 'firebase/firestore';
@@ -103,6 +104,7 @@ export function ExpensesProvider({ children }) {
                         const amount = Number(data.amount ?? data.monto ?? 0);
                         const category = data.category || data.categoria || 'Alimentación';
                         const notes = (data.notes ?? data.notas ?? '').trim();
+                        const receiptUrl = data.receiptUrl || null;
 
                         return {
                             id: docSnap.id,
@@ -110,6 +112,7 @@ export function ExpensesProvider({ children }) {
                             amount,
                             category,
                             notes,
+                            receiptUrl,
                             createdAt,
                             hasPendingWrites,
                             // Alias para compatibilidad con vistas existentes
@@ -145,12 +148,14 @@ export function ExpensesProvider({ children }) {
         const amount = Number(data.amount ?? data.monto ?? 0);
         const category = data.category || data.categoria || 'Alimentación';
         const notes = (data.notes ?? data.notas ?? '').trim();
+        const receiptUrl = data.receiptUrl || null;
 
         const newDocData = {
             title,
             amount,
             category,
             notes,
+            receiptUrl,
             createdAt: serverTimestamp(),
         };
 
@@ -163,6 +168,7 @@ export function ExpensesProvider({ children }) {
             amount,
             category,
             notes,
+            receiptUrl,
             createdAt: new Date().toISOString(),
             descripcion: title,
             monto: amount,
@@ -170,6 +176,23 @@ export function ExpensesProvider({ children }) {
             notas: notes,
             fecha: new Date().toISOString(),
         };
+    };
+
+    // 4b. Edición de gasto: updateDoc() sin await (igual que el alta, funciona offline)
+    const updateExpense = (id, data) => {
+        if (!id) return;
+
+        const changes = {
+            title: (data.title || '').trim(),
+            amount: Number(data.amount ?? 0),
+            category: data.category || 'Alimentación',
+            notes: (data.notes ?? '').trim(),
+            receiptUrl: data.receiptUrl || null,
+        };
+
+        updateDoc(doc(db, 'expenses', String(id)), changes).catch((err) => {
+            console.error('[ExpensesContext] Error al actualizar gasto en Firestore:', err);
+        });
     };
 
     // 5. Baja de gasto: deleteDoc()
@@ -193,6 +216,7 @@ export function ExpensesProvider({ children }) {
                 expenses,
                 isLoaded,
                 addExpense,
+                updateExpense,
                 removeExpense,
                 settings,
                 updateSettings,

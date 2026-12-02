@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import { useTheme } from '../theme/theme';
 import { StyleSheet, Text, View, FlatList, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import ExpenseItem from '../components/ExpenseItem';
 import { useExpenses } from '../context/ExpensesContext';
 
 export default function ExpensesScreen({ navigation }) {
+    const { colors } = useTheme();
+    const styles = useMemo(() => createStyles(colors), [colors]);
     const { expenses } = useExpenses();
     const listaGastos = expenses || [];
     const totalGastos = listaGastos.reduce((acc, curr) => acc + Number(curr.amount ?? curr.monto ?? 0), 0);
@@ -41,6 +44,7 @@ export default function ExpensesScreen({ navigation }) {
                             title={item.title || item.descripcion}
                             amount={item.amount ?? item.monto}
                             category={item.category || item.categoria}
+                            receiptUrl={item.receiptUrl}
                             hasPendingWrites={item.hasPendingWrites}
                             onPress={() => navigation.navigate('ExpenseDetail', { id: item.id })}
                         />
@@ -73,10 +77,10 @@ export default function ExpensesScreen({ navigation }) {
     );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
     container: {
         flex: 1,
-        backgroundColor: '#f8fafc',
+        backgroundColor: colors.background,
         paddingHorizontal: 20,
         paddingTop: 56,
     },
@@ -89,15 +93,15 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 28,
         fontWeight: '800',
-        color: '#0f172a',
+        color: colors.text,
         marginBottom: 4,
     },
     subtitle: {
         fontSize: 14,
-        color: '#64748b',
+        color: colors.textMuted,
     },
     addButton: {
-        backgroundColor: '#1e293b',
+        backgroundColor: colors.primary,
         paddingVertical: 10,
         paddingHorizontal: 14,
         borderRadius: 10,
@@ -125,11 +129,11 @@ const styles = StyleSheet.create({
     },
     emptyText: {
         fontSize: 16,
-        color: '#64748b',
+        color: colors.textMuted,
         textAlign: 'center',
     },
     totalCard: {
-        backgroundColor: '#1e293b',
+        backgroundColor: colors.hero,
         paddingVertical: 18,
         paddingHorizontal: 18,
         borderRadius: 16,

@@ -1,6 +1,8 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../theme/theme';
 import HomeScreen from '../screens/HomeScreen';
 import ExpensesScreen from '../screens/ExpensesScreen';
 import SettingsScreen from '../screens/SettingsScreen';
@@ -8,18 +10,22 @@ import SettingsScreen from '../screens/SettingsScreen';
 const Tab = createBottomTabNavigator();
 
 export default function TabNavigator() {
+    const insets = useSafeAreaInsets();
+    const { colors } = useTheme();
+
     return (
         <Tab.Navigator
             screenOptions={{
                 headerShown: false,
-                tabBarActiveTintColor: '#1e293b',
-                tabBarInactiveTintColor: '#94a3b8',
+                tabBarActiveTintColor: colors.tabActive,
+                tabBarInactiveTintColor: colors.tabInactive,
                 tabBarStyle: {
-                    backgroundColor: '#ffffff',
+                    backgroundColor: colors.card,
                     borderTopWidth: 1,
-                    borderTopColor: '#e2e8f0',
-                    height: 65,
-                    paddingBottom: 10,
+                    borderTopColor: colors.border,
+                    // Se suma el área segura inferior para no tapar la barra de inicio del iPhone
+                    height: 56 + insets.bottom,
+                    paddingBottom: Math.max(insets.bottom, 8),
                     paddingTop: 8,
                 },
                 tabBarLabelStyle: {

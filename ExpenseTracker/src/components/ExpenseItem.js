@@ -1,13 +1,18 @@
-import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import React, { useMemo } from 'react';
+import { useTheme } from '../theme/theme';
+import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { CATEGORY_STYLES, DEFAULT_CATEGORY_STYLE } from '../data/categories';
+import { getCategoryTheme } from '../data/categories';
+import { getReceiptThumbnailUrl } from '../services/cloudinary';
 
-export default function ExpenseItem({ descripcion, title, monto, amount, categoria, category, hasPendingWrites, onPress }) {
+export default function ExpenseItem({ descripcion, title, monto, amount, categoria, category, receiptUrl, hasPendingWrites, onPress }) {
+    const { colors, isDark } = useTheme();
+    const styles = useMemo(() => createStyles(colors), [colors]);
     const itemTitle = title || descripcion;
     const itemAmount = Number(amount ?? monto ?? 0);
     const itemCategory = category || categoria;
-    const categoryTheme = (itemCategory && CATEGORY_STYLES[itemCategory]) || DEFAULT_CATEGORY_STYLE;
+    const categoryTheme = getCategoryTheme(itemCategory, isDark);
+    const thumbnailUrl = getReceiptThumbnailUrl(receiptUrl);
 
     const content = (
         <View style={styles.card}>
@@ -31,12 +36,19 @@ export default function ExpenseItem({ descripcion, title, monto, amount, categor
                     ) : null}
                     {hasPendingWrites ? (
                         <View style={styles.pendingBadge}>
-                            <Ionicons name="cloud-offline-outline" size={11} color="#b45309" style={{ marginRight: 3 }} />
+                            <Ionicons name="cloud-offline-outline" size={11} color={colors.warningText} style={{ marginRight: 3 }} />
                             <Text style={styles.pendingBadgeText}>Pendiente sync</Text>
                         </View>
                     ) : null}
                 </View>
             </View>
+
+            {thumbnailUrl ? (
+                <Image
+                    source={{ uri: thumbnailUrl }}
+                    style={styles.thumbnail}
+                />
+            ) : null}
 
             <Text style={styles.monto}>-${itemAmount.toLocaleString('es-AR')}</Text>
         </View>
@@ -53,9 +65,9 @@ export default function ExpenseItem({ descripcion, title, monto, amount, categor
     return content;
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
     card: {
-        backgroundColor: '#ffffff',
+        backgroundColor: colors.card,
         paddingVertical: 14,
         paddingHorizontal: 16,
         borderRadius: 14,
@@ -63,7 +75,7 @@ const styles = StyleSheet.create({
         flexDirection: 'row',
         alignItems: 'center',
         borderWidth: 1,
-        borderColor: '#e2e8f0',
+        borderColor: colors.border,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.04,
@@ -85,7 +97,7 @@ const styles = StyleSheet.create({
     descripcion: {
         fontSize: 15,
         fontWeight: '700',
-        color: '#0f172a',
+        color: colors.text,
         marginBottom: 4,
     },
     badge: {
@@ -103,9 +115,9 @@ const styles = StyleSheet.create({
     pendingBadge: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#fef3c7',
+        backgroundColor: colors.warningBg,
         borderWidth: 1,
-        borderColor: '#fcd34d',
+        borderColor: colors.warningBorder,
         paddingHorizontal: 6,
         paddingVertical: 2,
         borderRadius: 6,
@@ -113,16 +125,25 @@ const styles = StyleSheet.create({
     pendingBadgeText: {
         fontSize: 10,
         fontWeight: '700',
-        color: '#b45309',
+        color: colors.warningText,
     },
     badgeText: {
         fontSize: 11,
         fontWeight: '700',
     },
+    thumbnail: {
+        width: 40,
+        height: 40,
+        borderRadius: 8,
+        marginLeft: 10,
+        backgroundColor: colors.surfaceAlt,
+        borderWidth: 1,
+        borderColor: colors.border,
+    },
     monto: {
         fontSize: 16,
         fontWeight: '700',
-        color: '#e11d48',
+        color: colors.expense,
         marginLeft: 12,
     },
 });

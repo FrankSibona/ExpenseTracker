@@ -1,8 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import { useTheme } from '../theme/theme';
 import { StyleSheet, Text, View, Switch, ScrollView } from 'react-native';
 import { useExpenses } from '../context/ExpensesContext';
 
 export default function SettingsScreen() {
+    const { colors } = useTheme();
+    const styles = useMemo(() => createStyles(colors), [colors]);
     const { settings, updateSettings } = useExpenses();
 
     const handleToggleNotifications = (val) => {
@@ -32,7 +35,7 @@ export default function SettingsScreen() {
                     <Switch
                         value={Boolean(settings.notifications)}
                         onValueChange={handleToggleNotifications}
-                        trackColor={{ false: '#cbd5e1', true: '#1e293b' }}
+                        trackColor={{ false: colors.borderStrong, true: colors.primary }}
                         thumbColor={settings.notifications ? '#ffffff' : '#f8fafc'}
                     />
                 </View>
@@ -48,7 +51,7 @@ export default function SettingsScreen() {
                     <Switch
                         value={Boolean(settings.darkMode)}
                         onValueChange={handleToggleDarkMode}
-                        trackColor={{ false: '#cbd5e1', true: '#1e293b' }}
+                        trackColor={{ false: colors.borderStrong, true: colors.primary }}
                         thumbColor={settings.darkMode ? '#ffffff' : '#f8fafc'}
                     />
                 </View>
@@ -64,10 +67,10 @@ export default function SettingsScreen() {
     );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (colors) => StyleSheet.create({
     container: {
         flexGrow: 1,
-        backgroundColor: '#f8fafc',
+        backgroundColor: colors.background,
         paddingHorizontal: 20,
         paddingTop: 60,
         paddingBottom: 30,
@@ -75,20 +78,20 @@ const styles = StyleSheet.create({
     title: {
         fontSize: 28,
         fontWeight: '800',
-        color: '#0f172a',
+        color: colors.text,
         marginBottom: 4,
     },
     subtitle: {
         fontSize: 15,
-        color: '#64748b',
+        color: colors.textMuted,
         marginBottom: 24,
     },
     section: {
-        backgroundColor: '#ffffff',
+        backgroundColor: colors.card,
         borderRadius: 16,
         padding: 20,
         borderWidth: 1,
-        borderColor: '#e2e8f0',
+        borderColor: colors.border,
         marginBottom: 20,
         shadowColor: '#000',
         shadowOffset: { width: 0, height: 2 },
@@ -99,7 +102,7 @@ const styles = StyleSheet.create({
     sectionTitle: {
         fontSize: 16,
         fontWeight: '700',
-        color: '#0f172a',
+        color: colors.text,
         marginBottom: 16,
     },
     settingRow: {
@@ -108,7 +111,7 @@ const styles = StyleSheet.create({
         justifyContent: 'space-between',
         paddingVertical: 14,
         borderBottomWidth: 1,
-        borderBottomColor: '#f1f5f9',
+        borderBottomColor: colors.divider,
     },
     textContainer: {
         flex: 1,
@@ -117,29 +120,29 @@ const styles = StyleSheet.create({
     settingLabel: {
         fontSize: 15,
         fontWeight: '600',
-        color: '#0f172a',
+        color: colors.text,
         marginBottom: 2,
     },
     settingDescription: {
         fontSize: 13,
-        color: '#64748b',
+        color: colors.textMuted,
     },
     infoCard: {
-        backgroundColor: '#f1f5f9',
+        backgroundColor: colors.surfaceAlt,
         borderRadius: 14,
         padding: 16,
         borderWidth: 1,
-        borderColor: '#e2e8f0',
+        borderColor: colors.border,
     },
     infoTitle: {
         fontSize: 14,
         fontWeight: '700',
-        color: '#1e293b',
+        color: colors.text,
         marginBottom: 4,
     },
     infoDescription: {
         fontSize: 13,
-        color: '#475569',
+        color: colors.textSecondary,
         lineHeight: 18,
     },
 });

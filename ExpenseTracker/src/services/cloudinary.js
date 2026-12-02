@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 const CLOUD_NAME = process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME;
 const UPLOAD_PRESET = process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
 
@@ -8,17 +10,28 @@ export async function uploadReceipt(imageUri) {
 
   const formData = new FormData();
 
-  // Si es una URL de prueba (http/https) se envía como string;
-  // si es una foto del teléfono (file://) se envía el objeto con uri, type y name.
-  const fileData = imageUri.startsWith('http')
-    ? imageUri
-    : {
-        uri: imageUri,
-        type: 'image/jpeg',
-        name: 'receipt.jpg',
-      };
+  if (imageUri.startsWith('http://') || imageUri.startsWith('https://')) {
+    formData.append('file', imageUri);
+  } else {
+    // En Expo SDK 58+, global fetch usa expo/fetch (WinterCG), que no admite { uri, type, name }
+    // sino un objeto compatible con File/Blob que provea sus bytes.
+    const localResponse = await fetch(imageUri);
+    const fileBytes =
+      typeof localResponse.bytes === 'function'
+        ? await localResponse.bytes()
+        : new Uint8Array(await localResponse.arrayBuffer());
 
-  formData.append('file', fileData);
+    if (Platform.OS === 'web') {
+      formData.append('file', new Blob([fileBytes], { type: 'image/jpeg' }), 'receipt.jpg');
+    } else {
+      formData.append('file', {
+        name: 'receipt.jpg',
+        type: 'image/jpeg',
+        bytes: async () => fileBytes,
+      });
+    }
+  }
+
   formData.append('upload_preset', UPLOAD_PRESET);
 
   const response = await fetch(
@@ -36,4 +49,18 @@ export async function uploadReceipt(imageUri) {
   }
 
   return data.secure_url;
+}
+
+export function getTransformedImageUrl(url, transformation) {
+  if (!url || typeof url !== 'string') return null;
+  if (!url.includes('/image/upload/')) return url;
+  return url.replace('/image/upload/', `/image/upload/${transformation}/`);
+}
+
+export function getReceiptThumbnailUrl(url) {
+  return getTransformedImageUrl(url, 'w_200,q_auto');
+}
+
+export function getReceiptDetailUrl(url) {
+  return getTransformedImageUrl(url, 'w_800,q_auto');
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import * as ImageManipulator from 'expo-image-manipulator';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 const MAX_WIDTH = 1200;
 const JPEG_QUALITY = 0.6;
@@ -9,8 +9,11 @@ const JPEG_QUALITY = 0.6;
 async function getFileSizeKB(uri) {
   try {
     const response = await fetch(uri);
-    const blob = await response.blob();
-    return (blob.size / 1024).toFixed(1);
+    const bytes =
+      typeof response.bytes === 'function'
+        ? await response.bytes()
+        : new Uint8Array(await response.arrayBuffer());
+    return (bytes.byteLength / 1024).toFixed(1);
   } catch {
     return null;
   }
@@ -25,20 +28,16 @@ export function useReceiptPicker() {
     try {
       const originalSize = await getFileSizeKB(asset.uri);
 
+      const context = ImageManipulator.manipulate(asset.uri);
       // Redimensionar sólo si el ancho original supera los 1200 px
-      const actions =
-        asset.width && asset.width > MAX_WIDTH
-          ? [{ resize: { width: MAX_WIDTH } }]
-          : [];
-
-      const manipulated = await ImageManipulator.manipulateAsync(
-        asset.uri,
-        actions,
-        {
-          compress: JPEG_QUALITY,
-          format: ImageManipulator.SaveFormat.JPEG,
-        }
-      );
+      if (asset.width && asset.width > MAX_WIDTH) {
+        context.resize({ width: MAX_WIDTH });
+      }
+      const rendered = await context.renderAsync();
+      const manipulated = await rendered.saveAsync({
+        compress: JPEG_QUALITY,
+        format: SaveFormat.JPEG,
+      });
 
       const optimizedSize = await getFileSizeKB(manipulated.uri);
 
@@ -66,22 +65,19 @@ export function useReceiptPicker() {
     }
   };
 
-  const launchCameraAfterPermission = async () => {
-    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+  const showPermissionDeniedAlert = () => {
+    Alert.alert(
+      'Permiso de cámara denegado',
+      'No tenemos acceso a la cámara. Podés habilitarlo desde la configuración de Expo Go en tu teléfono o elegir una foto desde tu galería.',
+      [
+        { text: 'Usar galería', onPress: launchGallery },
+        { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
+        { text: 'Cancelar', style: 'cancel' },
+      ]
+    );
+  };
 
-    if (status !== 'granted') {
-      Alert.alert(
-        'Permiso de cámara denegado',
-        'No tenemos acceso a la cámara. Podés habilitarlo desde la configuración del teléfono o elegir una foto desde tu galería.',
-        [
-          { text: 'Usar galería', onPress: launchGallery },
-          { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
-          { text: 'Cancelar', style: 'cancel' },
-        ]
-      );
-      return;
-    }
-
+  const openCamera = async () => {
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: ['images'],
       quality: 1,
@@ -92,14 +88,38 @@ export function useReceiptPicker() {
     }
   };
 
-  // Solicitud just-in-time con Pre-Permission Dialog
-  const takePhoto = () => {
+  const takePhoto = async () => {
+    const currentPermission = await ImagePicker.getCameraPermissionsAsync();
+
+    // Si ya otorgó el permiso antes, abrir la cámara directamente
+    if (currentPermission.status === 'granted') {
+      await openCamera();
+      return;
+    }
+
+    // Si el sistema ya no permite volver a mostrar el diálogo nativo
+    if (!currentPermission.canAskAgain) {
+      showPermissionDeniedAlert();
+      return;
+    }
+
+    // Solicitud just-in-time con Pre-Permission Dialog
     Alert.alert(
       'Acceso a la cámara',
       'Necesitamos usar la cámara de tu teléfono para sacarle una foto al ticket o comprobante y adjuntarlo a este gasto.',
       [
         { text: 'Cancelar', style: 'cancel' },
-        { text: 'Continuar', onPress: launchCameraAfterPermission },
+        {
+          text: 'Continuar',
+          onPress: async () => {
+            const { status } = await ImagePicker.requestCameraPermissionsAsync();
+            if (status !== 'granted') {
+              showPermissionDeniedAlert();
+              return;
+            }
+            await openCamera();
+          },
+        },
       ]
     );
   };

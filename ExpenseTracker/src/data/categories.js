@@ -26,3 +26,13 @@ export const DEFAULT_CATEGORY_STYLE = {
     border: '#94a3b8',
     icon: 'pricetag-outline',
 };
+
+/**
+ * Devuelve el estilo de una categoría. En modo oscuro usa un fondo translúcido
+ * del color de la categoría para que no quede un parche pastel sobre fondo oscuro.
+ */
+export function getCategoryTheme(name, isDark = false) {
+    const base = (name && CATEGORY_STYLES[name]) || DEFAULT_CATEGORY_STYLE;
+    if (!isDark) return base;
+    return { ...base, bg: `${base.border}29`, text: base.border };
+}
