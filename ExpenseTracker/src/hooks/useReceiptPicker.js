@@ -6,6 +6,12 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 const MAX_WIDTH = 1200;
 const JPEG_QUALITY = 0.6;
 
+// Evita que el bloqueo en segundo plano se dispare mientras está abierta la cámara o galería del sistema
+let systemPickerActive = false;
+export function isSystemPickerActive() {
+  return systemPickerActive;
+}
+
 async function getFileSizeKB(uri) {
   try {
     const response = await fetch(uri);
@@ -55,13 +61,20 @@ export function useReceiptPicker() {
   };
 
   const launchGallery = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 1,
-    });
+    systemPickerActive = true;
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 1,
+      });
 
-    if (!result.canceled && result.assets?.length > 0) {
-      await optimizeImage(result.assets[0]);
+      if (!result.canceled && result.assets?.length > 0) {
+        await optimizeImage(result.assets[0]);
+      }
+    } finally {
+      setTimeout(() => {
+        systemPickerActive = false;
+      }, 800);
     }
   };
 
@@ -78,13 +91,20 @@ export function useReceiptPicker() {
   };
 
   const openCamera = async () => {
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ['images'],
-      quality: 1,
-    });
+    systemPickerActive = true;
+    try {
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        quality: 1,
+      });
 
-    if (!result.canceled && result.assets?.length > 0) {
-      await optimizeImage(result.assets[0]);
+      if (!result.canceled && result.assets?.length > 0) {
+        await optimizeImage(result.assets[0]);
+      }
+    } finally {
+      setTimeout(() => {
+        systemPickerActive = false;
+      }, 800);
     }
   };
 

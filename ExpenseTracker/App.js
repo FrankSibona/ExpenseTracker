@@ -7,6 +7,7 @@ import { ExpensesProvider, useExpenses } from './src/context/ExpensesContext';
 import { useTheme } from './src/theme/theme';
 import StackNavigator from './src/navigation/StackNavigator';
 import BiometricLockScreen from './src/components/BiometricLockScreen';
+import { isSystemPickerActive } from './src/hooks/useReceiptPicker';
 
 function MainApp() {
     const { isLoaded, settings } = useExpenses();
@@ -76,7 +77,8 @@ function MainApp() {
                 biometricEnabled &&
                 previousState === 'background' &&
                 nextAppState === 'active' &&
-                !isAuthenticatingRef.current
+                !isAuthenticatingRef.current &&
+                !isSystemPickerActive()
             ) {
                 setIsLocked(true);
                 authenticateUser();
@@ -95,24 +97,20 @@ function MainApp() {
         );
     }
 
-    if (isLocked) {
-        return (
-            <>
-                <StatusBar style={isDark ? 'light' : 'dark'} />
-                <BiometricLockScreen
-                    onUnlock={authenticateUser}
-                    isAuthenticating={isAuthenticating}
-                    errorMessage={authError}
-                />
-            </>
-        );
-    }
-
     return (
-        <>
+        <View style={styles.appContainer}>
             <StatusBar style={isDark ? 'light' : 'dark'} />
             <StackNavigator />
-        </>
+            {isLocked ? (
+                <View style={styles.lockOverlay}>
+                    <BiometricLockScreen
+                        onUnlock={authenticateUser}
+                        isAuthenticating={isAuthenticating}
+                        errorMessage={authError}
+                    />
+                </View>
+            ) : null}
+        </View>
     );
 }
 
@@ -127,9 +125,17 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+    appContainer: {
+        flex: 1,
+    },
     loadingContainer: {
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
+    },
+    lockOverlay: {
+        ...StyleSheet.absoluteFillObject,
+        zIndex: 999,
+        elevation: 999,
     },
 });
