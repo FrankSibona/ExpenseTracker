@@ -20,6 +20,7 @@ export const SETTINGS_STORAGE_KEY = '@expensetracker/settings';
 const DEFAULT_SETTINGS = {
     notifications: true,
     darkMode: false,
+    biometricLock: false,
 };
 
 const ExpensesContext = createContext(null);

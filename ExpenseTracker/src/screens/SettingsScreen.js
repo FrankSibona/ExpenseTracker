@@ -1,12 +1,14 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTheme } from '../theme/theme';
-import { StyleSheet, Text, View, Switch, ScrollView } from 'react-native';
+import { StyleSheet, Text, View, Switch, ScrollView, Alert, Platform } from 'react-native';
+import * as LocalAuthentication from 'expo-local-authentication';
 import { useExpenses } from '../context/ExpensesContext';
 
 export default function SettingsScreen() {
     const { colors } = useTheme();
     const styles = useMemo(() => createStyles(colors), [colors]);
     const { settings, updateSettings } = useExpenses();
+    const [isCheckingBiometrics, setIsCheckingBiometrics] = useState(false);
 
     const handleToggleNotifications = (val) => {
         updateSettings((prev) => ({ ...prev, notifications: val }));
@@ -14,6 +16,45 @@ export default function SettingsScreen() {
 
     const handleToggleDarkMode = (val) => {
         updateSettings((prev) => ({ ...prev, darkMode: val }));
+    };
+
+    const handleToggleBiometricLock = async (val) => {
+        if (!val) {
+            updateSettings((prev) => ({ ...prev, biometricLock: false }));
+            return;
+        }
+
+        if (Platform.OS === 'web') {
+            Alert.alert('No disponible en Web', 'El bloqueo biométrico solo funciona en dispositivos móviles.');
+            return;
+        }
+
+        setIsCheckingBiometrics(true);
+        try {
+            const securityLevel = await LocalAuthentication.getEnrolledLevelAsync();
+            if (securityLevel === LocalAuthentication.SecurityLevel.NONE) {
+                Alert.alert(
+                    'Seguridad no configurada',
+                    'Tu dispositivo no tiene huella, rostro ni PIN configurado. Configurá uno en los ajustes del teléfono para activar el bloqueo.'
+                );
+                return;
+            }
+
+            const result = await LocalAuthentication.authenticateAsync({
+                promptMessage: 'Confirmá tu identidad para activar el bloqueo',
+                cancelLabel: 'Cancelar',
+                fallbackLabel: 'Usar código',
+            });
+
+            if (result.success) {
+                updateSettings((prev) => ({ ...prev, biometricLock: true }));
+            }
+        } catch (error) {
+            console.error('[SettingsScreen] Error al verificar biometría:', error);
+            Alert.alert('Error', 'No se pudo verificar la autenticación del dispositivo.');
+        } finally {
+            setIsCheckingBiometrics(false);
+        }
     };
 
     return (
@@ -53,6 +94,23 @@ export default function SettingsScreen() {
                         onValueChange={handleToggleDarkMode}
                         trackColor={{ false: colors.borderStrong, true: colors.primary }}
                         thumbColor={settings.darkMode ? '#ffffff' : '#f8fafc'}
+                    />
+                </View>
+
+                {/* Switch de Bloqueo Biométrico */}
+                <View style={[styles.settingRow, styles.lastRow]}>
+                    <View style={styles.textContainer}>
+                        <Text style={styles.settingLabel}>Bloqueo con biometría / PIN</Text>
+                        <Text style={styles.settingDescription}>
+                            Pedir huella, rostro o código al abrir la app o volver de segundo plano
+                        </Text>
+                    </View>
+                    <Switch
+                        value={Boolean(settings.biometricLock)}
+                        onValueChange={handleToggleBiometricLock}
+                        disabled={isCheckingBiometrics}
+                        trackColor={{ false: colors.borderStrong, true: colors.primary }}
+                        thumbColor={settings.biometricLock ? '#ffffff' : '#f8fafc'}
                     />
                 </View>
             </View>
@@ -112,6 +170,10 @@ const createStyles = (colors) => StyleSheet.create({
         paddingVertical: 14,
         borderBottomWidth: 1,
         borderBottomColor: colors.divider,
+    },
+    lastRow: {
+        borderBottomWidth: 0,
+        paddingBottom: 4,
     },
     textContainer: {
         flex: 1,

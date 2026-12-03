@@ -30,6 +30,12 @@
           "photosPermission": "Necesitamos acceso a tu galería para adjuntar fotos de comprobantes a tus gastos.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Permitir que ExpenseTracker use Face ID para proteger el acceso a tus gastos."
+        }
       ]
     ]
   }
