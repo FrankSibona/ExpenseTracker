@@ -7,10 +7,11 @@ import { ExpensesProvider, useExpenses } from './src/context/ExpensesContext';
 import { useTheme } from './src/theme/theme';
 import StackNavigator from './src/navigation/StackNavigator';
 import BiometricLockScreen from './src/components/BiometricLockScreen';
+import ToastBanner from './src/components/ToastBanner';
 import { isSystemPickerActive } from './src/hooks/useReceiptPicker';
 
 function MainApp() {
-    const { isLoaded, settings } = useExpenses();
+    const { isLoaded, settings, toastMessage } = useExpenses();
     const { colors, isDark } = useTheme();
     const biometricEnabled = Boolean(settings?.biometricLock) && Platform.OS !== 'web';
 
@@ -101,6 +102,7 @@ function MainApp() {
         <View style={styles.appContainer}>
             <StatusBar style={isDark ? 'light' : 'dark'} />
             <StackNavigator />
+            <ToastBanner message={toastMessage} />
             {isLocked ? (
                 <View style={styles.lockOverlay}>
                     <BiometricLockScreen

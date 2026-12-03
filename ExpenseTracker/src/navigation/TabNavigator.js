@@ -20,16 +20,17 @@ export default function TabNavigator() {
                 tabBarActiveTintColor: colors.tabActive,
                 tabBarInactiveTintColor: colors.tabInactive,
                 tabBarStyle: {
-                    backgroundColor: colors.card,
+                    backgroundColor: colors.tabBar,
                     borderTopWidth: 1,
-                    borderTopColor: colors.border,
-                    // Se suma el área segura inferior para no tapar la barra de inicio del iPhone
-                    height: 56 + insets.bottom,
+                    borderTopColor: colors.borderSubtle,
+                    elevation: 0,
+                    shadowOpacity: 0,
+                    height: 58 + insets.bottom,
                     paddingBottom: Math.max(insets.bottom, 8),
                     paddingTop: 8,
                 },
                 tabBarLabelStyle: {
-                    fontSize: 12,
+                    fontSize: 11,
                     fontWeight: '600',
                 },
             }}
@@ -39,10 +40,10 @@ export default function TabNavigator() {
                 component={HomeScreen}
                 options={{
                     tabBarLabel: 'Inicio',
-                    tabBarIcon: ({ color, size, focused }) => (
+                    tabBarIcon: ({ color, focused }) => (
                         <Ionicons
                             name={focused ? 'home' : 'home-outline'}
-                            size={size || 22}
+                            size={21}
                             color={color}
                         />
                     ),
@@ -53,10 +54,10 @@ export default function TabNavigator() {
                 component={ExpensesScreen}
                 options={{
                     tabBarLabel: 'Gastos',
-                    tabBarIcon: ({ color, size, focused }) => (
+                    tabBarIcon: ({ color, focused }) => (
                         <Ionicons
-                            name={focused ? 'wallet' : 'wallet-outline'}
-                            size={size || 22}
+                            name={focused ? 'receipt' : 'receipt-outline'}
+                            size={21}
                             color={color}
                         />
                     ),
@@ -67,10 +68,10 @@ export default function TabNavigator() {
                 component={SettingsScreen}
                 options={{
                     tabBarLabel: 'Ajustes',
-                    tabBarIcon: ({ color, size, focused }) => (
+                    tabBarIcon: ({ color, focused }) => (
                         <Ionicons
-                            name={focused ? 'settings' : 'settings-outline'}
-                            size={size || 22}
+                            name={focused ? 'options' : 'options-outline'}
+                            size={22}
                             color={color}
                         />
                     ),

@@ -1,20 +1,18 @@
-import { CATEGORIES } from '../data/categories';
+import { CATEGORIES as DEFAULT_CATEGORIES } from '../data/categories';
 
 const GEMINI_API_KEY = process.env.EXPO_PUBLIC_GEMINI_API_KEY;
 const GEMINI_ENDPOINT =
   'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent';
-
-const VALID_CATEGORIES = CATEGORIES.map((c) => c.name);
 
 export function isReceiptAiConfigured() {
   return Boolean(GEMINI_API_KEY && GEMINI_API_KEY.trim());
 }
 
 /**
- * Envía la imagen del comprobante en Base64 a Gemini 2.5 Flash y extrae
- * comercio, monto total, categoría sugerida y notas breves.
+ * Envía la imagen del comprobante en Base64 a Gemini y extrae comercio, monto,
+ * categoría (usando las categorías personalizadas activas del usuario) y notas.
  */
-export async function extractReceiptData(base64Image) {
+export async function extractReceiptData(base64Image, customCategoryNames = null) {
   if (!isReceiptAiConfigured()) {
     throw new Error('Falta configurar EXPO_PUBLIC_GEMINI_API_KEY en el archivo .env.');
   }
@@ -23,10 +21,15 @@ export async function extractReceiptData(base64Image) {
     throw new Error('No se pudo obtener la imagen para analizar.');
   }
 
+  const validCategories =
+    Array.isArray(customCategoryNames) && customCategoryNames.length > 0
+      ? customCategoryNames
+      : DEFAULT_CATEGORIES.map((c) => c.name);
+
   const prompt = `Analizá esta imagen de un ticket, factura o comprobante de pago y devolvé únicamente un objeto JSON con estas claves exactas:
 - "title": string con el nombre del comercio o concepto principal (máximo 40 caracteres, o "" si no se distingue).
 - "amount": número decimal positivo con el monto TOTAL final pagado (por ejemplo 15420.50, sin símbolo de moneda ni separadores de miles, o null si no se distingue). No confundas con CUIT, teléfono, subtotal ni vuelto.
-- "category": exactamente una de estas opciones según el rubro del comercio o los productos: ${JSON.stringify(VALID_CATEGORIES)}.
+- "category": exactamente una de estas opciones según el rubro del comercio o los productos: ${JSON.stringify(validCategories)}.
 - "notes": string breve opcional con fecha del ticket o resumen corto de ítems (máximo 80 caracteres, o "").`;
 
   const response = await fetch(GEMINI_ENDPOINT, {
@@ -73,7 +76,7 @@ export async function extractReceiptData(base64Image) {
   return {
     title: typeof parsed.title === 'string' ? parsed.title.trim() : '',
     amount: Number.isFinite(parsedAmount) && parsedAmount > 0 ? parsedAmount : null,
-    category: VALID_CATEGORIES.includes(parsed.category) ? parsed.category : null,
+    category: validCategories.includes(parsed.category) ? parsed.category : null,
     notes: typeof parsed.notes === 'string' ? parsed.notes.trim() : '',
   };
 }

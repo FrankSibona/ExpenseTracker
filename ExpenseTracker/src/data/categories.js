@@ -1,38 +1,185 @@
 /**
  * categories.js
- * Categorías y estilos compartidos para ExpenseTracker (React Native).
+ * Catálogo base, presets armónicos de color, íconos seleccionables
+ * y resolvedor de estilos para categorías dinámicas (CRUD).
  */
 
-export const CATEGORIES = [
-    { id: 'alimentacion', name: 'Alimentación', color: '#f59e0b', bg: '#fff4e6', text: '#d97706', icon: 'restaurant' },
-    { id: 'transporte', name: 'Transporte', color: '#38bdf8', bg: '#e0f2fe', text: '#0284c7', icon: 'directions_car' },
-    { id: 'servicios', name: 'Servicios', color: '#a855f7', bg: '#f3e8ff', text: '#7c3aed', icon: 'bolt' },
-    { id: 'salud', name: 'Salud', color: '#34d399', bg: '#ecfdf5', text: '#059669', icon: 'medical_services' },
-    { id: 'entretenimiento', name: 'Entretenimiento', color: '#f472b6', bg: '#fdf2f8', text: '#db2777', icon: 'sports_esports' },
+export const CATEGORY_ICONS = [
+    'restaurant-outline',
+    'car-outline',
+    'flash-outline',
+    'medkit-outline',
+    'film-outline',
+    'cart-outline',
+    'home-outline',
+    'cafe-outline',
+    'airplane-outline',
+    'school-outline',
+    'paw-outline',
+    'gift-outline',
+    'barbell-outline',
+    'shirt-outline',
 ];
 
-export const CATEGORY_STYLES = {
-    Alimentación: { bg: '#fff4e6', text: '#d97706', border: '#f59e0b', icon: 'restaurant-outline' },
-    Comida: { bg: '#fff4e6', text: '#d97706', border: '#f59e0b', icon: 'restaurant-outline' },
-    Transporte: { bg: '#e0f2fe', text: '#0284c7', border: '#38bdf8', icon: 'car-outline' },
-    Servicios: { bg: '#f3e8ff', text: '#7c3aed', border: '#a855f7', icon: 'flash-outline' },
-    Salud: { bg: '#ecfdf5', text: '#059669', border: '#34d399', icon: 'medkit-outline' },
-    Entretenimiento: { bg: '#fdf2f8', text: '#db2777', border: '#f472b6', icon: 'game-controller-outline' },
-};
+export const CATEGORY_PRESETS = [
+    {
+        key: 'steel',
+        label: 'Acero',
+        color: '#2E6299',
+        lightBg: '#E1EEFB',
+        lightText: '#234E7A',
+        darkBg: 'rgba(162, 207, 254, 0.16)',
+        darkText: '#A2CFFE',
+    },
+    {
+        key: 'sky',
+        label: 'Cielo',
+        color: '#0284C7',
+        lightBg: '#DFF2FC',
+        lightText: '#0369A1',
+        darkBg: 'rgba(125, 211, 252, 0.16)',
+        darkText: '#7DD3FC',
+    },
+    {
+        key: 'indigo',
+        label: 'Índigo',
+        color: '#525899',
+        lightBg: '#E8EAF8',
+        lightText: '#3E437A',
+        darkBg: 'rgba(165, 180, 252, 0.16)',
+        darkText: '#A5B4FC',
+    },
+    {
+        key: 'emerald',
+        label: 'Salvia',
+        color: '#2D7A68',
+        lightBg: '#E0F3EE',
+        lightText: '#1F5F50',
+        darkBg: 'rgba(110, 231, 183, 0.15)',
+        darkText: '#6EE7B7',
+    },
+    {
+        key: 'violet',
+        label: 'Lavanda',
+        color: '#6E5287',
+        lightBg: '#EFE8F6',
+        lightText: '#553B6B',
+        darkBg: 'rgba(216, 180, 254, 0.16)',
+        darkText: '#D8B4FE',
+    },
+    {
+        key: 'amber',
+        label: 'Ámbar',
+        color: '#B4691E',
+        lightBg: '#FBF0E1',
+        lightText: '#8C4F14',
+        darkBg: 'rgba(251, 191, 36, 0.15)',
+        darkText: '#FCD34D',
+    },
+    {
+        key: 'rose',
+        label: 'Coral',
+        color: '#B84A62',
+        lightBg: '#F9E8EC',
+        lightText: '#913549',
+        darkBg: 'rgba(251, 113, 133, 0.16)',
+        darkText: '#FDA4AF',
+    },
+    {
+        key: 'slate',
+        label: 'Pizarra',
+        color: '#475569',
+        lightBg: '#E6ECF2',
+        lightText: '#334155',
+        darkBg: 'rgba(148, 163, 184, 0.18)',
+        darkText: '#CBD5E1',
+    },
+];
 
-export const DEFAULT_CATEGORY_STYLE = {
-    bg: '#f1f5f9',
-    text: '#475569',
-    border: '#94a3b8',
+export function buildCategoryObject({ id, name, icon = 'pricetag-outline', presetKey = 'steel' }) {
+    const preset =
+        CATEGORY_PRESETS.find((p) => p.key === presetKey) || CATEGORY_PRESETS[0];
+
+    return {
+        id: id || `cat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: String(name || '').trim(),
+        icon,
+        presetKey: preset.key,
+        color: preset.color,
+        lightBg: preset.lightBg,
+        lightText: preset.lightText,
+        darkBg: preset.darkBg,
+        darkText: preset.darkText,
+    };
+}
+
+export const CATEGORIES = [
+    buildCategoryObject({
+        id: 'alimentacion',
+        name: 'Alimentación',
+        icon: 'restaurant-outline',
+        presetKey: 'steel',
+    }),
+    buildCategoryObject({
+        id: 'transporte',
+        name: 'Transporte',
+        icon: 'car-outline',
+        presetKey: 'sky',
+    }),
+    buildCategoryObject({
+        id: 'servicios',
+        name: 'Servicios',
+        icon: 'flash-outline',
+        presetKey: 'indigo',
+    }),
+    buildCategoryObject({
+        id: 'salud',
+        name: 'Salud',
+        icon: 'medkit-outline',
+        presetKey: 'emerald',
+    }),
+    buildCategoryObject({
+        id: 'entretenimiento',
+        name: 'Entretenimiento',
+        icon: 'film-outline',
+        presetKey: 'violet',
+    }),
+];
+
+const FALLBACK_CATEGORY = {
     icon: 'pricetag-outline',
+    color: '#475569',
+    lightBg: '#E6EEF6',
+    lightText: '#334155',
+    darkBg: 'rgba(162, 207, 254, 0.14)',
+    darkText: '#CBD5E1',
 };
 
-/**
- * Devuelve el estilo de una categoría. En modo oscuro usa un fondo translúcido
- * del color de la categoría para que no quede un parche pastel sobre fondo oscuro.
- */
-export function getCategoryTheme(name, isDark = false) {
-    const base = (name && CATEGORY_STYLES[name]) || DEFAULT_CATEGORY_STYLE;
-    if (!isDark) return base;
-    return { ...base, bg: `${base.border}29`, text: base.border };
+const CATEGORY_ALIASES = {
+    Comida: 'Alimentación',
+};
+
+export function getCategoryTheme(name, isDark = false, customCategories = null) {
+    const normalizedName = CATEGORY_ALIASES[name] || name;
+    const sourceList = Array.isArray(customCategories) && customCategories.length > 0
+        ? customCategories
+        : CATEGORIES;
+
+    const found =
+        sourceList.find((cat) => cat.name === normalizedName) ||
+        CATEGORIES.find((cat) => cat.name === normalizedName) ||
+        FALLBACK_CATEGORY;
+
+    const preset = found.presetKey
+        ? CATEGORY_PRESETS.find((p) => p.key === found.presetKey)
+        : null;
+
+    const resolved = preset || found;
+
+    return {
+        icon: found.icon || FALLBACK_CATEGORY.icon,
+        border: resolved.color || FALLBACK_CATEGORY.color,
+        bg: isDark ? resolved.darkBg : resolved.lightBg,
+        text: isDark ? resolved.darkText : resolved.lightText,
+    };
 }

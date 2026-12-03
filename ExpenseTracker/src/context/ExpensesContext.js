@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {
     collection,
@@ -12,10 +12,12 @@ import {
     serverTimestamp,
 } from 'firebase/firestore';
 import { db } from '../services/firebase';
+import { CATEGORIES as DEFAULT_CATEGORIES, buildCategoryObject } from '../data/categories';
 
-// Claves de almacenamiento
+// Claves de almacenamiento local
 export const EXPENSES_STORAGE_KEY = '@expensetracker/expenses';
 export const SETTINGS_STORAGE_KEY = '@expensetracker/settings';
+export const CATEGORIES_STORAGE_KEY = '@expensetracker/categories';
 
 const DEFAULT_SETTINGS = {
     notifications: true,
@@ -28,54 +30,90 @@ const ExpensesContext = createContext(null);
 export function ExpensesProvider({ children }) {
     const [expenses, setExpenses] = useState([]);
     const [settings, setSettings] = useState(DEFAULT_SETTINGS);
+    const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
     const [isExpensesLoaded, setIsExpensesLoaded] = useState(false);
     const [isSettingsLoaded, setIsSettingsLoaded] = useState(false);
+    const [isCategoriesLoaded, setIsCategoriesLoaded] = useState(false);
+    const [toastMessage, setToastMessage] = useState('');
+    const toastTimeoutRef = useRef(null);
 
-    const isLoaded = isExpensesLoaded && isSettingsLoaded;
+    const isLoaded = isExpensesLoaded && isSettingsLoaded && isCategoriesLoaded;
 
-    // 1. Hidratación de ajustes locales desde AsyncStorage (Capa 1)
+    const showToast = useCallback((message) => {
+        if (!message) return;
+        if (toastTimeoutRef.current) {
+            clearTimeout(toastTimeoutRef.current);
+        }
+        setToastMessage(message);
+        toastTimeoutRef.current = setTimeout(() => {
+            setToastMessage('');
+        }, 2400);
+    }, []);
+
+    useEffect(() => {
+        return () => {
+            if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+        };
+    }, []);
+
+    // 1. Hidratación de ajustes y categorías desde AsyncStorage
     useEffect(() => {
         let isMounted = true;
 
-        async function loadStoredSettings() {
+        async function loadLocalData() {
             try {
-                const storedSettings = await AsyncStorage.getItem(SETTINGS_STORAGE_KEY);
+                const [storedSettings, storedCategories] = await Promise.all([
+                    AsyncStorage.getItem(SETTINGS_STORAGE_KEY),
+                    AsyncStorage.getItem(CATEGORIES_STORAGE_KEY),
+                ]);
+
                 if (storedSettings !== null && isMounted) {
                     const parsedSettings = JSON.parse(storedSettings);
                     setSettings((prev) => ({ ...prev, ...parsedSettings }));
                 }
+
+                if (storedCategories !== null && isMounted) {
+                    const parsedCats = JSON.parse(storedCategories);
+                    if (Array.isArray(parsedCats) && parsedCats.length > 0) {
+                        setCategories(parsedCats.map((c) => buildCategoryObject(c)));
+                    }
+                }
             } catch (error) {
-                console.error('[ExpensesContext] Error al cargar ajustes desde AsyncStorage:', error);
+                console.error('[ExpensesContext] Error al hidratar datos locales:', error);
             } finally {
                 if (isMounted) {
                     setIsSettingsLoaded(true);
+                    setIsCategoriesLoaded(true);
                 }
             }
         }
 
-        loadStoredSettings();
+        loadLocalData();
 
         return () => {
             isMounted = false;
         };
     }, []);
 
-    // 2. Persistencia de ajustes en AsyncStorage ante cada cambio
+    // 2a. Persistencia de ajustes en AsyncStorage
     useEffect(() => {
         if (!isSettingsLoaded) return;
 
-        async function persistSettings() {
-            try {
-                await AsyncStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
-            } catch (error) {
-                console.error('[ExpensesContext] Error al guardar ajustes en AsyncStorage:', error);
-            }
-        }
-
-        persistSettings();
+        AsyncStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings)).catch((error) => {
+            console.error('[ExpensesContext] Error al guardar ajustes:', error);
+        });
     }, [settings, isSettingsLoaded]);
 
-    // 3. Suscripción en tiempo real a Cloud Firestore para gastos (Capa 2)
+    // 2b. Persistencia de categorías personalizadas en AsyncStorage
+    useEffect(() => {
+        if (!isCategoriesLoaded) return;
+
+        AsyncStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(categories)).catch((error) => {
+            console.error('[ExpensesContext] Error al guardar categorías:', error);
+        });
+    }, [categories, isCategoriesLoaded]);
+
+    // 3. Suscripción en tiempo real a Cloud Firestore para gastos
     useEffect(() => {
         let unsubscribe = () => {};
 
@@ -116,7 +154,6 @@ export function ExpensesProvider({ children }) {
                             receiptUrl,
                             createdAt,
                             hasPendingWrites,
-                            // Alias para compatibilidad con vistas existentes
                             descripcion: title,
                             monto: amount,
                             categoria: category,
@@ -143,11 +180,11 @@ export function ExpensesProvider({ children }) {
         };
     }, []);
 
-    // 4. Alta de gasto: addDoc() con serverTimestamp() sin await (Optimistic UI)
+    // 4. Alta de gasto
     const addExpense = (data) => {
         const title = (data.title || data.descripcion || '').trim();
         const amount = Number(data.amount ?? data.monto ?? 0);
-        const category = data.category || data.categoria || 'Alimentación';
+        const category = data.category || data.categoria || categories[0]?.name || 'Alimentación';
         const notes = (data.notes ?? data.notas ?? '').trim();
         const receiptUrl = data.receiptUrl || null;
 
@@ -164,6 +201,8 @@ export function ExpensesProvider({ children }) {
             console.error('[ExpensesContext] Error al guardar gasto en Firestore:', err);
         });
 
+        showToast('Gasto guardado');
+
         return {
             title,
             amount,
@@ -179,14 +218,14 @@ export function ExpensesProvider({ children }) {
         };
     };
 
-    // 4b. Edición de gasto: updateDoc() sin await (igual que el alta, funciona offline)
+    // 4b. Edición de gasto
     const updateExpense = (id, data) => {
         if (!id) return;
 
         const changes = {
             title: (data.title || '').trim(),
             amount: Number(data.amount ?? 0),
-            category: data.category || 'Alimentación',
+            category: data.category || categories[0]?.name || 'Alimentación',
             notes: (data.notes ?? '').trim(),
             receiptUrl: data.receiptUrl || null,
         };
@@ -194,14 +233,98 @@ export function ExpensesProvider({ children }) {
         updateDoc(doc(db, 'expenses', String(id)), changes).catch((err) => {
             console.error('[ExpensesContext] Error al actualizar gasto en Firestore:', err);
         });
+
+        showToast('Cambios guardados');
     };
 
-    // 5. Baja de gasto: deleteDoc()
+    // 5. Baja de gasto
     const removeExpense = (id) => {
         if (!id) return;
         deleteDoc(doc(db, 'expenses', String(id))).catch((err) => {
             console.error('[ExpensesContext] Error al eliminar gasto en Firestore:', err);
         });
+        showToast('Gasto eliminado');
+    };
+
+    // 6. CRUD de categorías
+    const addCategory = ({ name, icon, presetKey }) => {
+        const cleanName = String(name || '').trim();
+        if (!cleanName) {
+            return { ok: false, error: 'Ingresá un nombre para la categoría.' };
+        }
+
+        const exists = categories.some(
+            (c) => c.name.toLowerCase() === cleanName.toLowerCase()
+        );
+        if (exists) {
+            return { ok: false, error: 'Ya existe una categoría con ese nombre.' };
+        }
+
+        const newCategory = buildCategoryObject({
+            name: cleanName,
+            icon: icon || 'pricetag-outline',
+            presetKey: presetKey || 'steel',
+        });
+
+        setCategories((prev) => [...prev, newCategory]);
+        showToast('Categoría creada');
+        return { ok: true, category: newCategory };
+    };
+
+    const updateCategory = (id, { name, icon, presetKey }) => {
+        const cleanName = String(name || '').trim();
+        if (!cleanName) {
+            return { ok: false, error: 'Ingresá un nombre para la categoría.' };
+        }
+
+        const duplicate = categories.some(
+            (c) => c.id !== id && c.name.toLowerCase() === cleanName.toLowerCase()
+        );
+        if (duplicate) {
+            return { ok: false, error: 'Ya existe otra categoría con ese nombre.' };
+        }
+
+        const existing = categories.find((c) => c.id === id);
+        const updated = buildCategoryObject({
+            id,
+            name: cleanName,
+            icon: icon || existing?.icon || 'pricetag-outline',
+            presetKey: presetKey || existing?.presetKey || 'steel',
+        });
+
+        setCategories((prev) => prev.map((c) => (c.id === id ? updated : c)));
+
+        // Si cambió el nombre, actualizamos los gastos asociados para mantener consistencia
+        if (existing && existing.name !== cleanName) {
+            expenses
+                .filter((e) => (e.category || e.categoria) === existing.name)
+                .forEach((e) => {
+                    updateDoc(doc(db, 'expenses', String(e.id)), {
+                        category: cleanName,
+                    }).catch(() => {});
+                });
+        }
+
+        showToast('Categoría actualizada');
+        return { ok: true, category: updated };
+    };
+
+    const removeCategory = (id) => {
+        if (categories.length <= 1) {
+            return {
+                ok: false,
+                error: 'Debe quedar al menos una categoría disponible.',
+            };
+        }
+
+        setCategories((prev) => prev.filter((c) => c.id !== id));
+        showToast('Categoría eliminada');
+        return { ok: true };
+    };
+
+    const resetDefaultCategories = () => {
+        setCategories(DEFAULT_CATEGORIES);
+        showToast('Categorías restauradas');
     };
 
     const updateSettings = (newSettings) => {
@@ -219,8 +342,15 @@ export function ExpensesProvider({ children }) {
                 addExpense,
                 updateExpense,
                 removeExpense,
+                categories,
+                addCategory,
+                updateCategory,
+                removeCategory,
+                resetDefaultCategories,
                 settings,
                 updateSettings,
+                toastMessage,
+                showToast,
             }}
         >
             {children}

@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import TabNavigator from './TabNavigator';
 import NewExpenseModal from '../screens/NewExpenseModal';
 import ExpenseDetailScreen from '../screens/ExpenseDetailScreen';
+import ManageCategoriesScreen from '../screens/ManageCategoriesScreen';
 import { useTheme } from '../theme/theme';
 
 const Stack = createNativeStackNavigator();
@@ -20,7 +21,7 @@ export default function StackNavigator() {
             background: colors.background,
             card: colors.header,
             text: colors.text,
-            border: colors.border,
+            border: colors.borderSubtle,
         },
     };
 
@@ -31,10 +32,13 @@ export default function StackNavigator() {
                     headerStyle: {
                         backgroundColor: colors.header,
                     },
-                    headerTintColor: '#ffffff',
+                    headerTintColor: colors.text,
                     headerTitleStyle: {
-                        fontWeight: '700',
+                        fontWeight: '600',
+                        fontSize: 17,
                     },
+                    headerShadowVisible: false,
+                    headerBackButtonDisplayMode: 'minimal',
                     contentStyle: { backgroundColor: colors.background },
                 }}
             >
@@ -43,20 +47,25 @@ export default function StackNavigator() {
                     component={TabNavigator}
                     options={{
                         headerShown: false,
+                        title: 'Volver',
+                        headerBackTitle: 'Volver',
                     }}
                 />
                 <Stack.Screen
                     name="ExpenseDetail"
                     component={ExpenseDetailScreen}
-                    options={{
-                        title: 'Detalle del Gasto',
-                    }}
+                    options={{ title: 'Detalle' }}
+                />
+                <Stack.Screen
+                    name="ManageCategories"
+                    component={ManageCategoriesScreen}
+                    options={{ title: 'Categorías' }}
                 />
                 <Stack.Screen
                     name="NewExpenseModal"
                     component={NewExpenseModal}
                     options={({ route }) => ({
-                        title: route.params?.expenseId ? 'Editar Gasto' : 'Cargar Nuevo Gasto',
+                        title: route.params?.expenseId ? 'Editar gasto' : 'Nuevo gasto',
                         presentation: 'modal',
                     })}
                 />

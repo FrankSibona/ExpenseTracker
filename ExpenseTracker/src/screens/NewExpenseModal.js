@@ -1,11 +1,10 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { useTheme } from '../theme/theme';
 import {
     StyleSheet,
     Text,
     View,
     TextInput,
-    TouchableOpacity,
+    Pressable,
     Alert,
     KeyboardAvoidingView,
     Platform,
@@ -13,22 +12,34 @@ import {
     Image,
     ActivityIndicator,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../theme/theme';
 import { useExpenses } from '../context/ExpensesContext';
-import { CATEGORIES } from '../data/categories';
+import { CATEGORIES, getCategoryTheme } from '../data/categories';
 import { useReceiptPicker } from '../hooks/useReceiptPicker';
 import { uploadReceipt, getReceiptDetailUrl } from '../services/cloudinary';
 import { extractReceiptData, isReceiptAiConfigured } from '../services/receiptAi';
+import AppBackground from '../components/AppBackground';
+import CategoryFormModal from '../components/CategoryFormModal';
 
 export default function NewExpenseModal({ navigation, route }) {
-    const { colors } = useTheme();
-    const styles = useMemo(() => createStyles(colors), [colors]);
-    const { addExpense, updateExpense, expenses } = useExpenses();
+    const insets = useSafeAreaInsets();
+    const { colors, isDark, spacing, radii, shadow } = useTheme();
+    const styles = useMemo(
+        () => createStyles(colors, spacing, radii, shadow, insets.bottom),
+        [colors, spacing, radii, shadow, insets.bottom]
+    );
+
+    const { addExpense, updateExpense, expenses, categories, addCategory } = useExpenses();
+    const activeCategories = categories && categories.length > 0 ? categories : CATEGORIES;
+    const [newCatModalVisible, setNewCatModalVisible] = useState(false);
     const editingId = route?.params?.expenseId;
     const editingExpense = editingId
         ? (expenses || []).find((e) => String(e.id) === String(editingId))
         : null;
     const isEditing = Boolean(editingExpense);
+
     const {
         receiptUri,
         receiptBase64,
@@ -41,10 +52,12 @@ export default function NewExpenseModal({ navigation, route }) {
     const [nombre, setNombre] = useState(editingExpense?.title ?? '');
     const [monto, setMonto] = useState(editingExpense ? String(editingExpense.amount) : '');
     const [categoria, setCategoria] = useState(
-        editingExpense?.category || CATEGORIES[0]?.name || 'Alimentación'
+        editingExpense?.category || activeCategories[0]?.name || 'Alimentación'
     );
     const [notas, setNotas] = useState(editingExpense?.notes ?? '');
-    const [existingReceiptUrl, setExistingReceiptUrl] = useState(editingExpense?.receiptUrl || null);
+    const [existingReceiptUrl, setExistingReceiptUrl] = useState(
+        editingExpense?.receiptUrl || null
+    );
     const [isUploading, setIsUploading] = useState(false);
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [aiMessage, setAiMessage] = useState('');
@@ -58,7 +71,10 @@ export default function NewExpenseModal({ navigation, route }) {
         setIsAnalyzing(true);
         setAiMessage('');
         try {
-            const extracted = await extractReceiptData(base64Data);
+            const extracted = await extractReceiptData(
+                base64Data,
+                activeCategories.map((c) => c.name)
+            );
             let fieldsUpdated = 0;
 
             if (extracted.title) {
@@ -97,18 +113,17 @@ export default function NewExpenseModal({ navigation, route }) {
 
             setAiMessage(
                 fieldsUpdated > 0
-                    ? 'Datos completados automáticamente desde el comprobante.'
-                    : 'No se detectaron datos claros en la imagen.'
+                    ? 'Datos completados automáticamente desde el ticket.'
+                    : 'No se distinguieron datos claros en la imagen.'
             );
         } catch (error) {
             console.warn('[ReceiptAI] No se pudo leer el comprobante:', error.message);
-            setAiMessage('No pudimos leer el ticket automáticamente. Completá los campos a mano.');
+            setAiMessage('No pudimos leer el ticket automáticamente. Completalo a mano.');
         } finally {
             setIsAnalyzing(false);
         }
     };
 
-    // Analiza automáticamente cada vez que el usuario captura o elige una foto nueva
     useEffect(() => {
         if (!receiptBase64) {
             lastAnalyzedRef.current = null;
@@ -157,15 +172,13 @@ export default function NewExpenseModal({ navigation, route }) {
         const montoNormalizado = String(monto).replace(',', '.').trim();
         const montoNumerico = parseFloat(montoNormalizado);
 
-        // Validación: nombre no vacío
         if (!nombreLimpio) {
-            Alert.alert('Campo requerido', 'Por favor ingresa un nombre para el gasto.');
+            Alert.alert('Campo requerido', 'Ingresá una descripción o comercio para el gasto.');
             return;
         }
 
-        // Validación: monto mayor a 0
         if (!Number.isFinite(montoNumerico) || montoNumerico <= 0) {
-            Alert.alert('Monto inválido', 'Por favor ingresa un monto mayor a 0.');
+            Alert.alert('Monto inválido', 'Ingresá un monto mayor a 0.');
             return;
         }
 
@@ -183,7 +196,8 @@ export default function NewExpenseModal({ navigation, route }) {
                         { text: 'Reintentar luego', style: 'cancel' },
                         {
                             text: 'Guardar sin comprobante',
-                            onPress: () => finalizarGuardado(nombreLimpio, montoNumerico, existingReceiptUrl),
+                            onPress: () =>
+                                finalizarGuardado(nombreLimpio, montoNumerico, existingReceiptUrl),
                         },
                     ]
                 );
@@ -197,493 +211,618 @@ export default function NewExpenseModal({ navigation, route }) {
     };
 
     return (
-        <KeyboardAvoidingView
-            style={styles.keyboardContainer}
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        >
-            <ScrollView
-                contentContainerStyle={styles.scrollContainer}
-                keyboardShouldPersistTaps="handled"
-                showsVerticalScrollIndicator={false}
+        <AppBackground>
+            <KeyboardAvoidingView
+                style={styles.keyboardContainer}
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             >
-                <View style={styles.card}>
-                    <View style={styles.headerIconContainer}>
-                        <Ionicons name="card-outline" size={28} color={colors.text} />
-                    </View>
-
-                    <Text style={styles.title}>{isEditing ? 'Editar Gasto' : 'Nuevo Gasto'}</Text>
-                    <Text style={styles.subtitle}>
-                        {isReceiptAiConfigured()
-                            ? 'Subí tu comprobante para autocompletar con IA o ingresá los datos'
-                            : 'Ingresa los detalles para tu registro'}
-                    </Text>
-
-                    {/* Sección Comprobante arriba para autocompletar rápido */}
-                    <View style={styles.inputGroup}>
-                        <Text style={styles.label}>Comprobante (opcional)</Text>
+                <ScrollView
+                    contentContainerStyle={styles.scrollContainer}
+                    keyboardShouldPersistTaps="handled"
+                    showsVerticalScrollIndicator={false}
+                >
+                    {/* Comprobante + Escaneo IA arriba para autocompletar sin escribir */}
+                    <View style={styles.sectionCard}>
+                        <View style={styles.labelRow}>
+                            <Text style={styles.sectionLabel}>Comprobante</Text>
+                            <View style={styles.tagPill}>
+                                <Ionicons
+                                    name={
+                                        isReceiptAiConfigured()
+                                            ? 'sparkles-outline'
+                                            : 'document-outline'
+                                    }
+                                    size={12}
+                                    color={colors.primary}
+                                />
+                                <Text style={styles.tagPillText}>
+                                    {isReceiptAiConfigured() ? 'Autocompleta con IA' : 'Opcional'}
+                                </Text>
+                            </View>
+                        </View>
 
                         {isProcessing ? (
                             <View style={styles.processingBox}>
-                                <ActivityIndicator size="small" color={colors.text} />
+                                <ActivityIndicator size="small" color={colors.primary} />
                                 <Text style={styles.processingText}>Optimizando imagen...</Text>
                             </View>
                         ) : receiptUri ? (
-                            <View style={styles.previewContainer}>
-                                <Image
-                                    source={{ uri: receiptUri }}
-                                    style={styles.previewImage}
-                                />
+                            <View>
+                                <Image source={{ uri: receiptUri }} style={styles.previewImage} />
 
                                 {isAnalyzing ? (
                                     <View style={styles.aiStatusBox}>
                                         <ActivityIndicator size="small" color={colors.primary} />
-                                        <Text style={styles.aiStatusText}>Leyendo datos del ticket con IA...</Text>
+                                        <Text style={styles.aiStatusText}>
+                                            Leyendo datos del ticket con IA...
+                                        </Text>
                                     </View>
                                 ) : aiMessage ? (
                                     <View style={styles.aiStatusBox}>
-                                        <Ionicons name="sparkles-outline" size={15} color={colors.primary} />
+                                        <Ionicons
+                                            name="sparkles-outline"
+                                            size={15}
+                                            color={colors.primary}
+                                        />
                                         <Text style={styles.aiStatusText}>{aiMessage}</Text>
                                     </View>
                                 ) : null}
 
                                 <View style={styles.previewActionsRow}>
                                     {isReceiptAiConfigured() && receiptBase64 ? (
-                                        <TouchableOpacity
-                                            style={[styles.retakeButton, isBusy && styles.buttonDisabled]}
+                                        <Pressable
+                                            style={[
+                                                styles.previewActionBtn,
+                                                isBusy && styles.buttonDisabled,
+                                            ]}
                                             onPress={() => analizarComprobante(receiptBase64, true)}
                                             disabled={isBusy}
-                                            activeOpacity={0.85}
+                                            accessibilityRole="button"
                                         >
-                                            <Ionicons name="sparkles-outline" size={16} color={colors.primary} />
-                                            <Text style={styles.retakeButtonText}>Leer con IA</Text>
-                                        </TouchableOpacity>
+                                            <Ionicons
+                                                name="sparkles-outline"
+                                                size={15}
+                                                color={colors.primary}
+                                            />
+                                            <Text style={styles.previewActionText}>
+                                                Releer con IA
+                                            </Text>
+                                        </Pressable>
                                     ) : (
-                                        <TouchableOpacity
-                                            style={[styles.retakeButton, isBusy && styles.buttonDisabled]}
+                                        <Pressable
+                                            style={[
+                                                styles.previewActionBtn,
+                                                isBusy && styles.buttonDisabled,
+                                            ]}
                                             onPress={takePhoto}
                                             disabled={isBusy}
-                                            activeOpacity={0.85}
+                                            accessibilityRole="button"
                                         >
-                                            <Ionicons name="camera-reverse-outline" size={16} color={colors.text} />
-                                            <Text style={styles.retakeButtonText}>Volver a tomar</Text>
-                                        </TouchableOpacity>
+                                            <Ionicons
+                                                name="camera-reverse-outline"
+                                                size={15}
+                                                color={colors.text}
+                                            />
+                                            <Text style={styles.previewActionText}>
+                                                Volver a tomar
+                                            </Text>
+                                        </Pressable>
                                     )}
 
-                                    <TouchableOpacity
-                                        style={[styles.removeButton, isBusy && styles.buttonDisabled]}
+                                    <Pressable
+                                        style={[styles.removeBtn, isBusy && styles.buttonDisabled]}
                                         onPress={clearReceipt}
                                         disabled={isBusy}
-                                        activeOpacity={0.85}
+                                        accessibilityRole="button"
                                     >
-                                        <Ionicons name="trash-outline" size={16} color={colors.danger} />
-                                        <Text style={styles.removeButtonText}>Quitar</Text>
-                                    </TouchableOpacity>
+                                        <Ionicons
+                                            name="trash-outline"
+                                            size={15}
+                                            color={colors.danger}
+                                        />
+                                        <Text style={styles.removeBtnText}>Quitar</Text>
+                                    </Pressable>
                                 </View>
                             </View>
                         ) : existingReceiptUrl ? (
-                            <View style={styles.previewContainer}>
+                            <View>
                                 <Image
                                     source={{ uri: getReceiptDetailUrl(existingReceiptUrl) }}
                                     style={styles.previewImage}
                                 />
                                 <View style={styles.previewActionsRow}>
-                                    <TouchableOpacity
-                                        style={[styles.retakeButton, isBusy && styles.buttonDisabled]}
+                                    <Pressable
+                                        style={[
+                                            styles.previewActionBtn,
+                                            isBusy && styles.buttonDisabled,
+                                        ]}
                                         onPress={replaceReceipt}
                                         disabled={isBusy}
-                                        activeOpacity={0.85}
+                                        accessibilityRole="button"
                                     >
-                                        <Ionicons name="camera-reverse-outline" size={16} color={colors.text} />
-                                        <Text style={styles.retakeButtonText}>Reemplazar</Text>
-                                    </TouchableOpacity>
+                                        <Ionicons
+                                            name="camera-reverse-outline"
+                                            size={15}
+                                            color={colors.text}
+                                        />
+                                        <Text style={styles.previewActionText}>Reemplazar</Text>
+                                    </Pressable>
 
-                                    <TouchableOpacity
-                                        style={[styles.removeButton, isBusy && styles.buttonDisabled]}
+                                    <Pressable
+                                        style={[styles.removeBtn, isBusy && styles.buttonDisabled]}
                                         onPress={() => setExistingReceiptUrl(null)}
                                         disabled={isBusy}
-                                        activeOpacity={0.85}
+                                        accessibilityRole="button"
                                     >
-                                        <Ionicons name="trash-outline" size={16} color={colors.danger} />
-                                        <Text style={styles.removeButtonText}>Quitar</Text>
-                                    </TouchableOpacity>
+                                        <Ionicons
+                                            name="trash-outline"
+                                            size={15}
+                                            color={colors.danger}
+                                        />
+                                        <Text style={styles.removeBtnText}>Quitar</Text>
+                                    </Pressable>
                                 </View>
                             </View>
                         ) : (
                             <View style={styles.receiptButtonsRow}>
-                                <TouchableOpacity
-                                    style={styles.receiptButton}
+                                <Pressable
+                                    style={({ pressed }) => [
+                                        styles.receiptButton,
+                                        pressed && styles.receiptButtonPressed,
+                                    ]}
                                     onPress={takePhoto}
-                                    activeOpacity={0.85}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Fotografiar comprobante"
                                 >
-                                    <Ionicons name="camera-outline" size={16} color={colors.textSecondary} style={{ marginRight: 6 }} />
-                                    <Text style={styles.receiptButtonText}>Fotografiar ticket</Text>
-                                </TouchableOpacity>
+                                    <Ionicons
+                                        name="camera-outline"
+                                        size={18}
+                                        color={colors.primary}
+                                    />
+                                    <Text style={styles.receiptButtonText}>Cámara</Text>
+                                </Pressable>
 
-                                <TouchableOpacity
-                                    style={styles.receiptButton}
+                                <Pressable
+                                    style={({ pressed }) => [
+                                        styles.receiptButton,
+                                        pressed && styles.receiptButtonPressed,
+                                    ]}
                                     onPress={pickFromGallery}
-                                    activeOpacity={0.85}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Elegir comprobante de la galería"
                                 >
-                                    <Ionicons name="images-outline" size={16} color={colors.textSecondary} style={{ marginRight: 6 }} />
-                                    <Text style={styles.receiptButtonText}>Elegir de galería</Text>
-                                </TouchableOpacity>
+                                    <Ionicons
+                                        name="images-outline"
+                                        size={18}
+                                        color={colors.primary}
+                                    />
+                                    <Text style={styles.receiptButtonText}>Galería</Text>
+                                </Pressable>
                             </View>
                         )}
                     </View>
 
-                    {/* Campo Nombre */}
-                    <View style={styles.inputGroup}>
-                        <Text style={styles.label}>Descripción / Comercio *</Text>
-                        <View style={styles.inputWrapper}>
-                            <Ionicons name="pricetag-outline" size={18} color={colors.placeholder} style={styles.inputIcon} />
+                    {/* Tarjeta agrupada con los campos del gasto */}
+                    <View style={styles.sectionCard}>
+                        <View style={styles.fieldGroup}>
+                            <Text style={styles.label}>Monto *</Text>
+                            <View style={styles.amountWrapper}>
+                                <Text style={styles.currencyPrefix}>$</Text>
+                                <TextInput
+                                    style={styles.amountInput}
+                                    placeholder="0"
+                                    placeholderTextColor={colors.placeholder}
+                                    keyboardType="decimal-pad"
+                                    value={monto}
+                                    onChangeText={setMonto}
+                                    accessibilityLabel="Monto del gasto"
+                                />
+                            </View>
+                        </View>
+
+                        <View style={styles.fieldGroup}>
+                            <Text style={styles.label}>Descripción o comercio *</Text>
                             <TextInput
                                 style={styles.input}
-                                placeholder="Ej. Supermercado"
+                                placeholder="Ej. Supermercado, Farmacia, Subte..."
                                 placeholderTextColor={colors.placeholder}
                                 value={nombre}
                                 onChangeText={setNombre}
+                                accessibilityLabel="Descripción o comercio"
                             />
                         </View>
-                    </View>
 
-                    {/* Campo Monto */}
-                    <View style={styles.inputGroup}>
-                        <Text style={styles.label}>Monto *</Text>
-                        <View style={styles.inputWrapper}>
-                            <Ionicons name="cash-outline" size={18} color={colors.placeholder} style={styles.inputIcon} />
+                        <View style={styles.fieldGroup}>
+                            <Text style={styles.label}>Categoría</Text>
+                            <View style={styles.chipsContainer}>
+                                {activeCategories.map((cat) => {
+                                    const isSelected = categoria === cat.name;
+                                    const catTheme = getCategoryTheme(
+                                        cat.name,
+                                        isDark,
+                                        activeCategories
+                                    );
+                                    return (
+                                        <Pressable
+                                            key={cat.id}
+                                            onPress={() => setCategoria(cat.name)}
+                                            accessibilityRole="button"
+                                            accessibilityState={{ selected: isSelected }}
+                                            style={[
+                                                styles.chip,
+                                                isSelected && {
+                                                    backgroundColor: catTheme.bg,
+                                                    borderColor: catTheme.border,
+                                                },
+                                            ]}
+                                        >
+                                            <Ionicons
+                                                name={cat.icon}
+                                                size={15}
+                                                color={
+                                                    isSelected ? catTheme.text : colors.textMuted
+                                                }
+                                            />
+                                            <Text
+                                                style={[
+                                                    styles.chipText,
+                                                    isSelected && {
+                                                        color: catTheme.text,
+                                                        fontWeight: '600',
+                                                    },
+                                                ]}
+                                            >
+                                                {cat.name}
+                                            </Text>
+                                        </Pressable>
+                                    );
+                                })}
+
+                                {/* Atajo rápido para crear una categoría sin salir del gasto */}
+                                <Pressable
+                                    onPress={() => setNewCatModalVisible(true)}
+                                    accessibilityRole="button"
+                                    accessibilityLabel="Crear nueva categoría"
+                                    style={styles.addCatChip}
+                                >
+                                    <Ionicons name="add" size={16} color={colors.primary} />
+                                    <Text style={styles.addCatChipText}>Nueva</Text>
+                                </Pressable>
+                            </View>
+                        </View>
+
+                        <View style={styles.lastFieldGroup}>
+                            <Text style={styles.label}>Notas (opcional)</Text>
                             <TextInput
-                                style={styles.input}
-                                placeholder="Ej. 25000"
+                                style={[styles.input, styles.textArea]}
+                                placeholder="Detalle adicional..."
                                 placeholderTextColor={colors.placeholder}
-                                keyboardType="numeric"
-                                value={monto}
-                                onChangeText={setMonto}
+                                value={notas}
+                                onChangeText={setNotas}
+                                multiline
+                                numberOfLines={3}
+                                accessibilityLabel="Notas adicionales"
                             />
                         </View>
                     </View>
 
-                    {/* Selector de Categoría mediante chips */}
-                    <View style={styles.inputGroup}>
-                        <Text style={styles.label}>Categoría</Text>
-                        <View style={styles.chipsContainer}>
-                            {CATEGORIES.map((cat) => {
-                                const isSelected = categoria === cat.name;
-                                return (
-                                    <TouchableOpacity
-                                        key={cat.id}
-                                        style={[
-                                            styles.chip,
-                                            isSelected && { backgroundColor: cat.color, borderColor: cat.color },
-                                        ]}
-                                        onPress={() => setCategoria(cat.name)}
-                                    >
-                                        <Text style={[styles.chipText, isSelected && styles.chipTextSelected]}>
-                                            {cat.name}
-                                        </Text>
-                                    </TouchableOpacity>
-                                );
-                            })}
-                        </View>
-                    </View>
-
-                    {/* Campo Notas */}
-                    <View style={styles.inputGroup}>
-                        <Text style={styles.label}>Notas (opcional)</Text>
-                        <TextInput
-                            style={[styles.input, styles.textArea]}
-                            placeholder="Notas adicionales..."
-                            placeholderTextColor={colors.placeholder}
-                            value={notas}
-                            onChangeText={setNotas}
-                            multiline
-                            numberOfLines={3}
-                        />
-                    </View>
-
-                    {/* Botón Guardar */}
-                    <TouchableOpacity
-                        style={[styles.primaryButton, isBusy && styles.buttonDisabled]}
-                        onPress={handleGuardar}
-                        disabled={isBusy}
-                        activeOpacity={0.85}
-                    >
-                        {isUploading ? (
-                            <>
-                                <ActivityIndicator size="small" color="#ffffff" style={styles.buttonIcon} />
-                                <Text style={styles.primaryButtonText}>Subiendo comprobante...</Text>
-                            </>
-                        ) : (
-                            <>
-                                <Ionicons name="checkmark-circle-outline" size={20} color="#ffffff" style={styles.buttonIcon} />
-                                <Text style={styles.primaryButtonText}>{isEditing ? 'Guardar Cambios' : 'Guardar Gasto'}</Text>
-                            </>
-                        )}
-                    </TouchableOpacity>
-
-                    {/* Botón Cancelar */}
-                    {navigation && navigation.canGoBack && navigation.canGoBack() && (
-                        <TouchableOpacity
-                            style={[styles.secondaryButton, isBusy && styles.buttonDisabled]}
-                            onPress={() => navigation.goBack()}
+                    {/* Botones finales estilo píldora */}
+                    <View style={styles.actionsSection}>
+                        <Pressable
+                            style={({ pressed }) => [
+                                styles.primaryButton,
+                                pressed && !isBusy && styles.primaryButtonPressed,
+                                isBusy && styles.buttonDisabled,
+                            ]}
+                            onPress={handleGuardar}
                             disabled={isBusy}
-                            activeOpacity={0.85}
+                            accessibilityRole="button"
                         >
-                            <Text style={styles.secondaryButtonText}>Cancelar</Text>
-                        </TouchableOpacity>
-                    )}
-                </View>
-            </ScrollView>
-        </KeyboardAvoidingView>
+                            {isUploading ? (
+                                <>
+                                    <ActivityIndicator size="small" color={colors.onPrimary} />
+                                    <Text style={styles.primaryButtonText}>
+                                        Subiendo comprobante...
+                                    </Text>
+                                </>
+                            ) : (
+                                <Text style={styles.primaryButtonText}>
+                                    {isEditing ? 'Guardar cambios' : 'Guardar gasto'}
+                                </Text>
+                            )}
+                        </Pressable>
+
+                        {navigation && navigation.canGoBack && navigation.canGoBack() ? (
+                            <Pressable
+                                style={[styles.cancelButton, isBusy && styles.buttonDisabled]}
+                                onPress={() => navigation.goBack()}
+                                disabled={isBusy}
+                                accessibilityRole="button"
+                            >
+                                <Text style={styles.cancelButtonText}>Cancelar</Text>
+                            </Pressable>
+                        ) : null}
+                    </View>
+                    <CategoryFormModal
+                        visible={newCatModalVisible}
+                        onClose={() => setNewCatModalVisible(false)}
+                        onSubmit={(data) => {
+                            const res = addCategory(data);
+                            if (res.ok && res.category) {
+                                setCategoria(res.category.name);
+                            }
+                            return res;
+                        }}
+                    />
+                </ScrollView>
+            </KeyboardAvoidingView>
+        </AppBackground>
     );
 }
 
-const createStyles = (colors) => StyleSheet.create({
-    keyboardContainer: {
-        flex: 1,
-        backgroundColor: colors.background,
-    },
-    scrollContainer: {
-        flexGrow: 1,
-        justifyContent: 'center',
-        paddingHorizontal: 20,
-        paddingVertical: 32,
-    },
-    card: {
-        backgroundColor: colors.card,
-        borderRadius: 20,
-        paddingHorizontal: 24,
-        paddingVertical: 28,
-        borderWidth: 1,
-        borderColor: colors.border,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.06,
-        shadowRadius: 10,
-        elevation: 3,
-    },
-    headerIconContainer: {
-        width: 52,
-        height: 52,
-        borderRadius: 26,
-        backgroundColor: colors.surfaceAlt,
-        alignItems: 'center',
-        justifyContent: 'center',
-        alignSelf: 'center',
-        marginBottom: 14,
-    },
-    title: {
-        fontSize: 22,
-        fontWeight: '800',
-        color: colors.text,
-        textAlign: 'center',
-        marginBottom: 4,
-    },
-    subtitle: {
-        fontSize: 14,
-        color: colors.textMuted,
-        textAlign: 'center',
-        marginBottom: 24,
-    },
-    inputGroup: {
-        marginBottom: 18,
-    },
-    label: {
-        fontSize: 13,
-        fontWeight: '700',
-        color: colors.textSecondary,
-        marginBottom: 8,
-    },
-    inputWrapper: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: colors.borderStrong,
-        borderRadius: 12,
-        backgroundColor: colors.card,
-        paddingHorizontal: 12,
-    },
-    inputIcon: {
-        marginRight: 8,
-    },
-    input: {
-        flex: 1,
-        paddingVertical: 12,
-        fontSize: 15,
-        color: colors.text,
-    },
-    textArea: {
-        borderWidth: 1,
-        borderColor: colors.borderStrong,
-        borderRadius: 12,
-        padding: 12,
-        height: 80,
-        textAlignVertical: 'top',
-    },
-    chipsContainer: {
-        flexDirection: 'row',
-        flexWrap: 'wrap',
-        gap: 8,
-    },
-    chip: {
-        paddingVertical: 8,
-        paddingHorizontal: 14,
-        borderRadius: 10,
-        borderWidth: 1,
-        borderColor: colors.borderStrong,
-        backgroundColor: colors.background,
-    },
-    chipText: {
-        fontSize: 13,
-        fontWeight: '600',
-        color: colors.textSecondary,
-    },
-    chipTextSelected: {
-        color: '#ffffff',
-    },
-    receiptButtonsRow: {
-        flexDirection: 'row',
-        gap: 10,
-    },
-    receiptButton: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 12,
-        paddingHorizontal: 10,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: colors.borderStrong,
-        backgroundColor: colors.background,
-    },
-    receiptButtonText: {
-        fontSize: 12,
-        fontWeight: '600',
-        color: colors.textSecondary,
-        textAlign: 'center',
-    },
-    processingBox: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 18,
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: colors.borderStrong,
-        backgroundColor: colors.background,
-        gap: 8,
-    },
-    processingText: {
-        fontSize: 13,
-        color: colors.textSecondary,
-        fontWeight: '600',
-    },
-    previewContainer: {
-        borderWidth: 1,
-        borderColor: colors.borderStrong,
-        borderRadius: 12,
-        padding: 10,
-        backgroundColor: colors.background,
-    },
-    previewImage: {
-        width: '100%',
-        height: 180,
-        borderRadius: 8,
-        marginBottom: 10,
-        resizeMode: 'cover',
-    },
-    aiStatusBox: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: colors.surfaceAlt,
-        borderRadius: 8,
-        paddingVertical: 8,
-        paddingHorizontal: 10,
-        marginBottom: 10,
-        gap: 6,
-    },
-    aiStatusText: {
-        fontSize: 12,
-        fontWeight: '600',
-        color: colors.textSecondary,
-        flex: 1,
-    },
-    previewActionsRow: {
-        flexDirection: 'row',
-        gap: 10,
-    },
-    retakeButton: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 10,
-        borderRadius: 10,
-        borderWidth: 1,
-        borderColor: colors.borderStrong,
-        backgroundColor: colors.card,
-        gap: 6,
-    },
-    retakeButtonText: {
-        fontSize: 13,
-        fontWeight: '600',
-        color: colors.text,
-    },
-    removeButton: {
-        flex: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingVertical: 10,
-        borderRadius: 10,
-        borderWidth: 1,
-        borderColor: colors.dangerBorder,
-        backgroundColor: colors.dangerBg,
-        gap: 6,
-    },
-    removeButtonText: {
-        fontSize: 13,
-        fontWeight: '600',
-        color: colors.danger,
-    },
-    primaryButton: {
-        backgroundColor: colors.primary,
-        paddingVertical: 15,
-        borderRadius: 12,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginTop: 8,
-        shadowColor: '#1e293b',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.18,
-        shadowRadius: 6,
-        elevation: 3,
-    },
-    buttonDisabled: {
-        opacity: 0.6,
-    },
-    primaryButtonText: {
-        color: '#ffffff',
-        fontSize: 15,
-        fontWeight: '700',
-    },
-    secondaryButton: {
-        backgroundColor: colors.card,
-        borderWidth: 1,
-        borderColor: colors.borderStrong,
-        paddingVertical: 14,
-        borderRadius: 12,
-        alignItems: 'center',
-        justifyContent: 'center',
-        marginTop: 10,
-    },
-    secondaryButtonText: {
-        color: colors.textMuted,
-        fontSize: 15,
-        fontWeight: '600',
-    },
-    buttonIcon: {
-        marginRight: 8,
-    },
-});
+const createStyles = (colors, spacing, radii, shadow, bottomInset) =>
+    StyleSheet.create({
+        keyboardContainer: {
+            flex: 1,
+        },
+        scrollContainer: {
+            flexGrow: 1,
+            paddingHorizontal: spacing.xl,
+            paddingTop: spacing.md,
+            paddingBottom: Math.max(bottomInset + 24, 36),
+            gap: spacing.lg,
+        },
+        sectionCard: {
+            backgroundColor: colors.card,
+            borderRadius: radii.lg,
+            borderWidth: 1,
+            borderColor: colors.borderSolid,
+            padding: 18,
+            ...shadow,
+        },
+        fieldGroup: {
+            marginBottom: 18,
+        },
+        lastFieldGroup: {
+            marginBottom: 0,
+        },
+        labelRow: {
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 12,
+        },
+        sectionLabel: {
+            fontSize: 14,
+            fontWeight: '600',
+            color: colors.text,
+        },
+        tagPill: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            backgroundColor: colors.primarySoft,
+            paddingHorizontal: 10,
+            paddingVertical: 4,
+            borderRadius: radii.pill,
+        },
+        tagPillText: {
+            fontSize: 11,
+            fontWeight: '600',
+            color: colors.primary,
+        },
+        label: {
+            fontSize: 13,
+            fontWeight: '600',
+            color: colors.textSecondary,
+            marginBottom: 8,
+        },
+        amountWrapper: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: colors.background,
+            borderWidth: 1,
+            borderColor: colors.borderSolid,
+            borderRadius: radii.md,
+            paddingHorizontal: 16,
+            minHeight: 54,
+        },
+        currencyPrefix: {
+            fontSize: 22,
+            fontWeight: '600',
+            color: colors.textMuted,
+            marginRight: 6,
+        },
+        amountInput: {
+            flex: 1,
+            fontSize: 24,
+            fontWeight: '700',
+            color: colors.text,
+            paddingVertical: 10,
+            fontVariant: ['tabular-nums'],
+        },
+        input: {
+            backgroundColor: colors.background,
+            borderWidth: 1,
+            borderColor: colors.borderSolid,
+            borderRadius: radii.md,
+            paddingHorizontal: 14,
+            paddingVertical: 12,
+            minHeight: 48,
+            fontSize: 15,
+            color: colors.text,
+        },
+        textArea: {
+            minHeight: 82,
+            textAlignVertical: 'top',
+        },
+        chipsContainer: {
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: 8,
+        },
+        chip: {
+            minHeight: 38,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            paddingHorizontal: 13,
+            borderRadius: radii.pill,
+            borderWidth: 1,
+            borderColor: colors.borderSolid,
+            backgroundColor: colors.background,
+        },
+        chipText: {
+            fontSize: 13,
+            fontWeight: '500',
+            color: colors.textSecondary,
+        },
+        addCatChip: {
+            minHeight: 38,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            paddingHorizontal: 13,
+            borderRadius: radii.pill,
+            backgroundColor: colors.primarySoft,
+        },
+        addCatChipText: {
+            fontSize: 13,
+            fontWeight: '600',
+            color: colors.primary,
+        },
+        receiptButtonsRow: {
+            flexDirection: 'row',
+            gap: 10,
+        },
+        receiptButton: {
+            flex: 1,
+            minHeight: 46,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 7,
+            borderRadius: radii.pill,
+            borderWidth: 1,
+            borderColor: colors.borderSolid,
+            backgroundColor: colors.background,
+        },
+        receiptButtonPressed: {
+            backgroundColor: colors.surfaceAlt,
+        },
+        receiptButtonText: {
+            fontSize: 14,
+            fontWeight: '600',
+            color: colors.text,
+        },
+        processingBox: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingVertical: 18,
+            borderRadius: radii.md,
+            backgroundColor: colors.background,
+            gap: 8,
+        },
+        processingText: {
+            fontSize: 13,
+            color: colors.textSecondary,
+            fontWeight: '500',
+        },
+        previewImage: {
+            width: '100%',
+            height: 170,
+            borderRadius: radii.md,
+            marginBottom: 10,
+            resizeMode: 'cover',
+        },
+        aiStatusBox: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: colors.primarySoft,
+            borderRadius: radii.sm,
+            paddingVertical: 8,
+            paddingHorizontal: 10,
+            marginBottom: 10,
+            gap: 6,
+        },
+        aiStatusText: {
+            fontSize: 12,
+            fontWeight: '600',
+            color: colors.primary,
+            flex: 1,
+        },
+        previewActionsRow: {
+            flexDirection: 'row',
+            gap: 10,
+        },
+        previewActionBtn: {
+            flex: 1,
+            minHeight: 42,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: radii.pill,
+            borderWidth: 1,
+            borderColor: colors.borderSolid,
+            backgroundColor: colors.background,
+            gap: 6,
+        },
+        previewActionText: {
+            fontSize: 13,
+            fontWeight: '600',
+            color: colors.text,
+        },
+        removeBtn: {
+            flex: 1,
+            minHeight: 42,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            borderRadius: radii.pill,
+            borderWidth: 1,
+            borderColor: colors.dangerBorder,
+            backgroundColor: colors.dangerBg,
+            gap: 6,
+        },
+        removeBtnText: {
+            fontSize: 13,
+            fontWeight: '600',
+            color: colors.danger,
+        },
+        actionsSection: {
+            gap: 8,
+        },
+        primaryButton: {
+            minHeight: 52,
+            backgroundColor: colors.darkAction,
+            borderRadius: radii.pill,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            ...shadow,
+        },
+        primaryButtonPressed: {
+            backgroundColor: colors.darkActionPressed,
+        },
+        primaryButtonText: {
+            color: colors.onPrimary,
+            fontSize: 15,
+            fontWeight: '600',
+        },
+        buttonDisabled: {
+            opacity: 0.58,
+        },
+        cancelButton: {
+            minHeight: 44,
+            borderRadius: radii.pill,
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        cancelButtonText: {
+            color: colors.textMuted,
+            fontSize: 14,
+            fontWeight: '600',
+        },
+    });
