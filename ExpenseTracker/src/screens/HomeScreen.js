@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View, Pressable, ScrollView, LayoutAnimation } from 'react-native';
+import { StyleSheet, Text, View, Pressable, ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
@@ -248,9 +248,6 @@ export default function HomeScreen({ navigation }) {
                                     pressed && { opacity: 0.7 },
                                 ]}
                                 onPress={() => {
-                                    LayoutAnimation.configureNext(
-                                        LayoutAnimation.Presets.easeInEaseOut
-                                    );
                                     setShowAllCategories((prev) => !prev);
                                 }}
                                 hitSlop={8}
@@ -433,6 +430,7 @@ const createStyles = (
             borderRadius: radii.lg,
             padding: 18,
             marginBottom: spacing.xl,
+            overflow: 'hidden',
             ...shadow,
         },
         breakdownHeader: {

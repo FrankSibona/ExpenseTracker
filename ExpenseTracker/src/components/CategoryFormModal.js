@@ -152,21 +152,22 @@ export default function CategoryFormModal({
                             {CATEGORY_PRESETS.map((preset) => {
                                 const selected = preset.key === presetKey;
                                 return (
-                                    <Pressable
-                                        key={preset.key}
-                                        onPress={() => setPresetKey(preset.key)}
-                                        accessibilityRole="button"
-                                        accessibilityLabel={`Color ${preset.label}`}
-                                        style={[
-                                            styles.colorSwatch,
-                                            { backgroundColor: preset.color },
-                                            selected && styles.colorSwatchSelected,
-                                        ]}
-                                    >
-                                        {selected ? (
-                                            <Ionicons name="checkmark" size={16} color="#FFFFFF" />
-                                        ) : null}
-                                    </Pressable>
+                                    <View key={preset.key} style={styles.colorCell}>
+                                        <Pressable
+                                            onPress={() => setPresetKey(preset.key)}
+                                            accessibilityRole="button"
+                                            accessibilityLabel={`Color ${preset.label}`}
+                                            style={[
+                                                styles.colorSwatch,
+                                                { backgroundColor: preset.color },
+                                                selected && styles.colorSwatchSelected,
+                                            ]}
+                                        >
+                                            {selected ? (
+                                                <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+                                            ) : null}
+                                        </Pressable>
+                                    </View>
                                 );
                             })}
                         </View>
@@ -310,13 +311,17 @@ const createStyles = (colors, radii, spacing, shadow) =>
         colorsGrid: {
             flexDirection: 'row',
             flexWrap: 'wrap',
-            gap: 10,
-            marginBottom: 12,
+            rowGap: 12,
+            marginBottom: 14,
+        },
+        colorCell: {
+            width: '25%',
+            alignItems: 'center',
         },
         colorSwatch: {
-            width: 36,
-            height: 36,
-            borderRadius: 18,
+            width: 38,
+            height: 38,
+            borderRadius: 19,
             alignItems: 'center',
             justifyContent: 'center',
         },
