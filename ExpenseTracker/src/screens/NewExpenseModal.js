@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useTheme } from '../theme/theme';
 import {
     StyleSheet,
@@ -18,6 +18,7 @@ import { useExpenses } from '../context/ExpensesContext';
 import { CATEGORIES } from '../data/categories';
 import { useReceiptPicker } from '../hooks/useReceiptPicker';
 import { uploadReceipt, getReceiptDetailUrl } from '../services/cloudinary';
+import { extractReceiptData, isReceiptAiConfigured } from '../services/receiptAi';
 
 export default function NewExpenseModal({ navigation, route }) {
     const { colors } = useTheme();
@@ -30,6 +31,7 @@ export default function NewExpenseModal({ navigation, route }) {
     const isEditing = Boolean(editingExpense);
     const {
         receiptUri,
+        receiptBase64,
         isProcessing,
         takePhoto,
         pickFromGallery,
@@ -44,8 +46,79 @@ export default function NewExpenseModal({ navigation, route }) {
     const [notas, setNotas] = useState(editingExpense?.notes ?? '');
     const [existingReceiptUrl, setExistingReceiptUrl] = useState(editingExpense?.receiptUrl || null);
     const [isUploading, setIsUploading] = useState(false);
+    const [isAnalyzing, setIsAnalyzing] = useState(false);
+    const [aiMessage, setAiMessage] = useState('');
+    const lastAnalyzedRef = useRef(null);
 
-    const isBusy = isProcessing || isUploading;
+    const isBusy = isProcessing || isUploading || isAnalyzing;
+
+    const analizarComprobante = async (base64Data, overwriteExisting = false) => {
+        if (!base64Data || !isReceiptAiConfigured()) return;
+
+        setIsAnalyzing(true);
+        setAiMessage('');
+        try {
+            const extracted = await extractReceiptData(base64Data);
+            let fieldsUpdated = 0;
+
+            if (extracted.title) {
+                setNombre((prev) => {
+                    if (overwriteExisting || !prev.trim()) {
+                        fieldsUpdated++;
+                        return extracted.title;
+                    }
+                    return prev;
+                });
+            }
+
+            if (extracted.amount !== null) {
+                setMonto((prev) => {
+                    if (overwriteExisting || !String(prev).trim()) {
+                        fieldsUpdated++;
+                        return String(extracted.amount);
+                    }
+                    return prev;
+                });
+            }
+
+            if (extracted.category) {
+                setCategoria(extracted.category);
+                fieldsUpdated++;
+            }
+
+            if (extracted.notes) {
+                setNotas((prev) => {
+                    if (overwriteExisting || !prev.trim()) {
+                        return extracted.notes;
+                    }
+                    return prev;
+                });
+            }
+
+            setAiMessage(
+                fieldsUpdated > 0
+                    ? 'Datos completados automáticamente desde el comprobante.'
+                    : 'No se detectaron datos claros en la imagen.'
+            );
+        } catch (error) {
+            console.warn('[ReceiptAI] No se pudo leer el comprobante:', error.message);
+            setAiMessage('No pudimos leer el ticket automáticamente. Completá los campos a mano.');
+        } finally {
+            setIsAnalyzing(false);
+        }
+    };
+
+    // Analiza automáticamente cada vez que el usuario captura o elige una foto nueva
+    useEffect(() => {
+        if (!receiptBase64) {
+            lastAnalyzedRef.current = null;
+            setAiMessage('');
+            return;
+        }
+        if (lastAnalyzedRef.current === receiptBase64) return;
+        lastAnalyzedRef.current = receiptBase64;
+        analizarComprobante(receiptBase64, false);
+    }, [receiptBase64]);
 
     const finalizarGuardado = (nombreLimpio, montoNumerico, receiptUrl = null) => {
         const payload = {
@@ -139,7 +212,124 @@ export default function NewExpenseModal({ navigation, route }) {
                     </View>
 
                     <Text style={styles.title}>{isEditing ? 'Editar Gasto' : 'Nuevo Gasto'}</Text>
-                    <Text style={styles.subtitle}>Ingresa los detalles para tu registro</Text>
+                    <Text style={styles.subtitle}>
+                        {isReceiptAiConfigured()
+                            ? 'Subí tu comprobante para autocompletar con IA o ingresá los datos'
+                            : 'Ingresa los detalles para tu registro'}
+                    </Text>
+
+                    {/* Sección Comprobante arriba para autocompletar rápido */}
+                    <View style={styles.inputGroup}>
+                        <Text style={styles.label}>Comprobante (opcional)</Text>
+
+                        {isProcessing ? (
+                            <View style={styles.processingBox}>
+                                <ActivityIndicator size="small" color={colors.text} />
+                                <Text style={styles.processingText}>Optimizando imagen...</Text>
+                            </View>
+                        ) : receiptUri ? (
+                            <View style={styles.previewContainer}>
+                                <Image
+                                    source={{ uri: receiptUri }}
+                                    style={styles.previewImage}
+                                />
+
+                                {isAnalyzing ? (
+                                    <View style={styles.aiStatusBox}>
+                                        <ActivityIndicator size="small" color={colors.primary} />
+                                        <Text style={styles.aiStatusText}>Leyendo datos del ticket con IA...</Text>
+                                    </View>
+                                ) : aiMessage ? (
+                                    <View style={styles.aiStatusBox}>
+                                        <Ionicons name="sparkles-outline" size={15} color={colors.primary} />
+                                        <Text style={styles.aiStatusText}>{aiMessage}</Text>
+                                    </View>
+                                ) : null}
+
+                                <View style={styles.previewActionsRow}>
+                                    {isReceiptAiConfigured() && receiptBase64 ? (
+                                        <TouchableOpacity
+                                            style={[styles.retakeButton, isBusy && styles.buttonDisabled]}
+                                            onPress={() => analizarComprobante(receiptBase64, true)}
+                                            disabled={isBusy}
+                                            activeOpacity={0.85}
+                                        >
+                                            <Ionicons name="sparkles-outline" size={16} color={colors.primary} />
+                                            <Text style={styles.retakeButtonText}>Leer con IA</Text>
+                                        </TouchableOpacity>
+                                    ) : (
+                                        <TouchableOpacity
+                                            style={[styles.retakeButton, isBusy && styles.buttonDisabled]}
+                                            onPress={takePhoto}
+                                            disabled={isBusy}
+                                            activeOpacity={0.85}
+                                        >
+                                            <Ionicons name="camera-reverse-outline" size={16} color={colors.text} />
+                                            <Text style={styles.retakeButtonText}>Volver a tomar</Text>
+                                        </TouchableOpacity>
+                                    )}
+
+                                    <TouchableOpacity
+                                        style={[styles.removeButton, isBusy && styles.buttonDisabled]}
+                                        onPress={clearReceipt}
+                                        disabled={isBusy}
+                                        activeOpacity={0.85}
+                                    >
+                                        <Ionicons name="trash-outline" size={16} color={colors.danger} />
+                                        <Text style={styles.removeButtonText}>Quitar</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
+                        ) : existingReceiptUrl ? (
+                            <View style={styles.previewContainer}>
+                                <Image
+                                    source={{ uri: getReceiptDetailUrl(existingReceiptUrl) }}
+                                    style={styles.previewImage}
+                                />
+                                <View style={styles.previewActionsRow}>
+                                    <TouchableOpacity
+                                        style={[styles.retakeButton, isBusy && styles.buttonDisabled]}
+                                        onPress={replaceReceipt}
+                                        disabled={isBusy}
+                                        activeOpacity={0.85}
+                                    >
+                                        <Ionicons name="camera-reverse-outline" size={16} color={colors.text} />
+                                        <Text style={styles.retakeButtonText}>Reemplazar</Text>
+                                    </TouchableOpacity>
+
+                                    <TouchableOpacity
+                                        style={[styles.removeButton, isBusy && styles.buttonDisabled]}
+                                        onPress={() => setExistingReceiptUrl(null)}
+                                        disabled={isBusy}
+                                        activeOpacity={0.85}
+                                    >
+                                        <Ionicons name="trash-outline" size={16} color={colors.danger} />
+                                        <Text style={styles.removeButtonText}>Quitar</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
+                        ) : (
+                            <View style={styles.receiptButtonsRow}>
+                                <TouchableOpacity
+                                    style={styles.receiptButton}
+                                    onPress={takePhoto}
+                                    activeOpacity={0.85}
+                                >
+                                    <Ionicons name="camera-outline" size={16} color={colors.textSecondary} style={{ marginRight: 6 }} />
+                                    <Text style={styles.receiptButtonText}>Fotografiar ticket</Text>
+                                </TouchableOpacity>
+
+                                <TouchableOpacity
+                                    style={styles.receiptButton}
+                                    onPress={pickFromGallery}
+                                    activeOpacity={0.85}
+                                >
+                                    <Ionicons name="images-outline" size={16} color={colors.textSecondary} style={{ marginRight: 6 }} />
+                                    <Text style={styles.receiptButtonText}>Elegir de galería</Text>
+                                </TouchableOpacity>
+                            </View>
+                        )}
+                    </View>
 
                     {/* Campo Nombre */}
                     <View style={styles.inputGroup}>
@@ -208,93 +398,6 @@ export default function NewExpenseModal({ navigation, route }) {
                             multiline
                             numberOfLines={3}
                         />
-                    </View>
-
-                    {/* Sección Comprobante (US #3) */}
-                    <View style={styles.inputGroup}>
-                        <Text style={styles.label}>Comprobante (opcional)</Text>
-
-                        {isProcessing ? (
-                            <View style={styles.processingBox}>
-                                <ActivityIndicator size="small" color={colors.text} />
-                                <Text style={styles.processingText}>Optimizando imagen...</Text>
-                            </View>
-                        ) : receiptUri ? (
-                            <View style={styles.previewContainer}>
-                                <Image
-                                    source={{ uri: receiptUri }}
-                                    style={styles.previewImage}
-                                />
-                                <View style={styles.previewActionsRow}>
-                                    <TouchableOpacity
-                                        style={[styles.retakeButton, isBusy && styles.buttonDisabled]}
-                                        onPress={takePhoto}
-                                        disabled={isBusy}
-                                        activeOpacity={0.85}
-                                    >
-                                        <Ionicons name="camera-reverse-outline" size={16} color={colors.text} />
-                                        <Text style={styles.retakeButtonText}>Volver a tomar</Text>
-                                    </TouchableOpacity>
-
-                                    <TouchableOpacity
-                                        style={[styles.removeButton, isBusy && styles.buttonDisabled]}
-                                        onPress={clearReceipt}
-                                        disabled={isBusy}
-                                        activeOpacity={0.85}
-                                    >
-                                        <Ionicons name="trash-outline" size={16} color={colors.danger} />
-                                        <Text style={styles.removeButtonText}>Quitar</Text>
-                                    </TouchableOpacity>
-                                </View>
-                            </View>
-                        ) : existingReceiptUrl ? (
-                            <View style={styles.previewContainer}>
-                                <Image
-                                    source={{ uri: getReceiptDetailUrl(existingReceiptUrl) }}
-                                    style={styles.previewImage}
-                                />
-                                <View style={styles.previewActionsRow}>
-                                    <TouchableOpacity
-                                        style={[styles.retakeButton, isBusy && styles.buttonDisabled]}
-                                        onPress={replaceReceipt}
-                                        disabled={isBusy}
-                                        activeOpacity={0.85}
-                                    >
-                                        <Ionicons name="camera-reverse-outline" size={16} color={colors.text} />
-                                        <Text style={styles.retakeButtonText}>Reemplazar</Text>
-                                    </TouchableOpacity>
-
-                                    <TouchableOpacity
-                                        style={[styles.removeButton, isBusy && styles.buttonDisabled]}
-                                        onPress={() => setExistingReceiptUrl(null)}
-                                        disabled={isBusy}
-                                        activeOpacity={0.85}
-                                    >
-                                        <Ionicons name="trash-outline" size={16} color={colors.danger} />
-                                        <Text style={styles.removeButtonText}>Quitar</Text>
-                                    </TouchableOpacity>
-                                </View>
-                            </View>
-                        ) : (
-                            <View style={styles.receiptButtonsRow}>
-                                <TouchableOpacity
-                                    style={styles.receiptButton}
-                                    onPress={takePhoto}
-                                    activeOpacity={0.85}
-                                >
-                                    <Text style={styles.receiptButtonText}>📷 Fotografiar comprobante</Text>
-                                </TouchableOpacity>
-
-                                <TouchableOpacity
-                                    style={styles.receiptButton}
-                                    onPress={pickFromGallery}
-                                    activeOpacity={0.85}
-                                >
-                                    <Ionicons name="images-outline" size={16} color={colors.textSecondary} style={{ marginRight: 6 }} />
-                                    <Text style={styles.receiptButtonText}>Elegir de la galería</Text>
-                                </TouchableOpacity>
-                            </View>
-                        )}
                     </View>
 
                     {/* Botón Guardar */}
@@ -488,6 +591,22 @@ const createStyles = (colors) => StyleSheet.create({
         borderRadius: 8,
         marginBottom: 10,
         resizeMode: 'cover',
+    },
+    aiStatusBox: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: colors.surfaceAlt,
+        borderRadius: 8,
+        paddingVertical: 8,
+        paddingHorizontal: 10,
+        marginBottom: 10,
+        gap: 6,
+    },
+    aiStatusText: {
+        fontSize: 12,
+        fontWeight: '600',
+        color: colors.textSecondary,
+        flex: 1,
     },
     previewActionsRow: {
         flexDirection: 'row',

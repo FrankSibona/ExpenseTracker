@@ -27,6 +27,7 @@ async function getFileSizeKB(uri) {
 
 export function useReceiptPicker() {
   const [receiptUri, setReceiptUri] = useState(null);
+  const [receiptBase64, setReceiptBase64] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
   const optimizeImage = async (asset) => {
@@ -43,6 +44,7 @@ export function useReceiptPicker() {
       const manipulated = await rendered.saveAsync({
         compress: JPEG_QUALITY,
         format: SaveFormat.JPEG,
+        base64: true,
       });
 
       const optimizedSize = await getFileSizeKB(manipulated.uri);
@@ -52,6 +54,7 @@ export function useReceiptPicker() {
       );
 
       setReceiptUri(manipulated.uri);
+      setReceiptBase64(manipulated.base64 || null);
     } catch (error) {
       console.error('Error al optimizar la imagen:', error);
       Alert.alert('Error', 'No se pudo procesar la imagen seleccionada.');
@@ -146,10 +149,12 @@ export function useReceiptPicker() {
 
   const clearReceipt = () => {
     setReceiptUri(null);
+    setReceiptBase64(null);
   };
 
   return {
     receiptUri,
+    receiptBase64,
     isProcessing,
     takePhoto,
     pickFromGallery: launchGallery,
