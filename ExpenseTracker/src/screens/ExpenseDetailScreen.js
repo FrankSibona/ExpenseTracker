@@ -425,8 +425,6 @@ const createStyles = (colors, radii, shadow) =>
             borderRadius: radii.xl,
             padding: 24,
             alignItems: 'center',
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             ...shadow,
         },
         categoryPill: {
@@ -502,8 +500,6 @@ const createStyles = (colors, radii, shadow) =>
             backgroundColor: colors.background,
             padding: 12,
             borderRadius: radii.md,
-            borderWidth: 1,
-            borderColor: colors.borderSubtle,
         },
         receiptContainer: {
             width: '100%',
@@ -525,8 +521,6 @@ const createStyles = (colors, radii, shadow) =>
             height: 240,
             borderRadius: radii.md,
             backgroundColor: colors.background,
-            borderWidth: 1,
-            borderColor: colors.borderSubtle,
         },
         actionsGroup: {
             marginTop: 18,
@@ -559,8 +553,6 @@ const createStyles = (colors, radii, shadow) =>
             justifyContent: 'center',
             gap: 6,
             backgroundColor: colors.dangerBg,
-            borderWidth: 1,
-            borderColor: colors.dangerBorder,
             borderRadius: radii.pill,
         },
         deleteButtonText: {

@@ -77,7 +77,7 @@ export default function ManageCategoriesScreen() {
     const handleRestoreDefaults = () => {
         Alert.alert(
             'Restaurar categorías iniciales',
-            'Se restablecerán las 5 categorías originales. Los gastos ya guardados no se borran.',
+            'Se restablecerán las 6 categorías originales. Los gastos ya guardados no se borran.',
             [
                 { text: 'Cancelar', style: 'cancel' },
                 { text: 'Restaurar', onPress: resetDefaultCategories },
@@ -144,6 +144,9 @@ export default function ManageCategoriesScreen() {
                                             : `${count} ${
                                                   count === 1 ? 'gasto' : 'gastos'
                                               }`}
+                                        {cat.monthlyLimit
+                                            ? ` · Límite $${Number(cat.monthlyLimit).toLocaleString('es-AR')}/mes`
+                                            : ''}
                                     </Text>
                                 </View>
 
@@ -243,8 +246,6 @@ const createStyles = (colors, spacing, radii, shadow) =>
         card: {
             backgroundColor: colors.card,
             borderRadius: radii.lg,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             overflow: 'hidden',
             ...shadow,
         },

@@ -36,83 +36,67 @@ export const typography = {
     },
 };
 
-export const lightShadow = {
-    shadowColor: '#1E293B',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.05,
-    shadowRadius: 16,
-    elevation: 2,
-};
+// Superficies limpias con bordes finos de 1px
+export const flatSurface = {};
 
-export const heroShadow = {
-    shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 10 },
-    shadowOpacity: 0.14,
-    shadowRadius: 20,
-    elevation: 5,
-};
-
+/**
+ * Paleta monocromática sobria basada en azul navy:
+ * - Fondo liso: #F3F5F8
+ * - Tarjetas: #FFFFFF con borde 1px solid #E2E8F0
+ * - Navy principal: #1B2A4A (hero, botón +, títulos y montos)
+ * - Navy acento apagado: #415A77 (links, tab activa, switches activos)
+ * - Navy muy suave: #E0E7F1 (filtro activo en Gastos e íconos en Ajustes)
+ * - Textos secundarios: #64748B
+ */
 export const lightColors = {
-    background: '#d0d7dd',
-    card: '#f8f8fa',
-    surfaceAlt: '#EEF3F7',
+    background: '#F3F5F8',
+    card: '#FFFFFF',
+    surfaceAlt: '#EAEEF4',
 
-    text: '#1E2227',
-    textSecondary: '#434C56',
-    textMuted: '#64707D',
-    textFaint: '#8A96A3',
-    placeholder: '#8A96A3',
+    text: '#1B2A4A',
+    textSecondary: '#475569',
+    textMuted: '#64748B',
+    textFaint: '#94A3B8',
+    placeholder: '#94A3B8',
 
-    // Bordes refinados sin efecto "alambre negro"
-    border: '#DCE5F0',
-    borderSolid: '#DCE5F0',
-    borderSubtle: '#E6EDF5',
-    borderStrong: '#C8D5E3',
-    divider: '#EDF2F7',
+    borderSubtle: '#E2E8F0',
+    borderStrong: '#CBD5E1',
+    divider: '#F1F5F9',
 
-    // Marca azul acero + carbón tech de la presentación
-    primary: '#1E74C0',
-    primaryPressed: '#175D9B',
-    primarySoft: '#DFEEF8',
-    onPrimary: '#f8f8fa',
+    // Navy acento apagado (#415A77) para links, switches e íconos de apoyo
+    primary: '#415A77',
+    primarySoft: '#E0E7F1',
+    onPrimary: '#FFFFFF',
 
-    darkAction: '#363d49ff',
-    darkActionPressed: '#23272fff',
+    // Navy principal (#1B2A4A) para el botón flotante + y acciones principales
+    darkAction: '#1B2A4A',
+    darkActionPressed: '#131F38',
 
-    // Degradado de la presentación
-    bgGradient: ['#9cc0e06c', '#cadfdb87', '#E2DBD0', '#d0d7dd'],
+    // Filtro activo en Gastos (#E0E7F1 con texto #1B2A4A)
+    filterActiveBg: '#E0E7F1',
+    filterActiveText: '#1B2A4A',
 
-    chipGradientStart: '#A4D1E8',
-    chipGradientEnd: '#D6EAE3',
+    // Tarjeta de Total acumulado en navy principal (#1B2A4A)
+    hero: '#1B2A4A',
+    onHero: '#FFFFFF',
+    onHeroMuted: '#9EB2CC',
 
-    // Tarjeta protagonista oscura (Slide 2)
-    hero: '#363d49ff',
-    heroBorder: '#383E47',
-    heroDot: '#6CB8D0',
-    onHero: '#f8f8fa',
-    onHeroMuted: '#AEB7C2',
+    header: '#F3F5F8',
+    tabBar: '#FFFFFF',
+    tabActive: '#415A77',
+    tabInactive: '#64748B',
 
-    header: '#E8EEF3',
-    tabBar: '#f8f8fa',
-    tabActive: '#23272E',
-    tabInactive: '#7A8694',
-
-    expense: '#1E2227',
-    success: '#1E7E5A',
-    successBg: '#E6F5EE',
-    warning: '#B45309',
-    warningText: '#92400E',
-    warningBg: '#FEF3C7',
-    warningBorder: '#FCD34D',
-    danger: '#C93B3B',
-    dangerBg: '#FDECEC',
-    dangerBorder: '#F5C2C2',
+    success: '#10B981',
+    warning: '#415A77',
+    warningBg: '#E0E7F1',
+    danger: '#DC2626',
+    dangerBg: '#FEF2F2',
 };
 
 export const darkColors = {
-    background: '#111418',
-    card: '#1A1F26',
-    surfaceAlt: '#242B35',
+    background: '#0D1526',
+    card: '#152036',
+    surfaceAlt: '#1E2D4A',
 
     text: '#F1F5F9',
     textSecondary: '#CBD5E1',
@@ -120,46 +104,34 @@ export const darkColors = {
     textFaint: '#64748B',
     placeholder: '#64748B',
 
-    border: '#2B3340',
-    borderSolid: '#2B3340',
-    borderSubtle: '#232A35',
-    borderStrong: '#3B4657',
-    divider: '#242C37',
+    borderSubtle: '#1E2D4A',
+    borderStrong: '#33476B',
+    divider: '#1E2D4A',
 
-    primary: '#73A7E0',
-    primaryPressed: '#5C91CC',
-    primarySoft: 'rgba(115, 167, 224, 0.16)',
-    onPrimary: '#0F141A',
+    primary: '#9EB2CC',
+    primarySoft: 'rgba(158, 178, 204, 0.16)',
+    onPrimary: '#FFFFFF',
 
-    darkAction: '#73A7E0',
-    darkActionPressed: '#5C91CC',
+    darkAction: '#415A77',
+    darkActionPressed: '#33475E',
 
-    bgGradient: ['#192C42', '#1A3038', '#1B2B2A', '#22211E', '#111418'],
+    filterActiveBg: 'rgba(158, 178, 204, 0.2)',
+    filterActiveText: '#E0E7F1',
 
-    chipGradientStart: '#2B4666',
-    chipGradientEnd: '#21354D',
+    hero: '#1B2A4A',
+    onHero: '#FFFFFF',
+    onHeroMuted: '#9EB2CC',
 
-    hero: '#202731',
-    heroBorder: '#333E4D',
-    heroDot: '#A2CFFE',
-    onHero: '#F8FAFC',
-    onHeroMuted: '#94A3B8',
+    header: '#0D1526',
+    tabBar: '#152036',
+    tabActive: '#9EB2CC',
+    tabInactive: '#64748B',
 
-    header: '#111418',
-    tabBar: '#1A1F26',
-    tabActive: '#A2CFFE',
-    tabInactive: '#7C899B',
-
-    expense: '#F1F5F9',
-    success: '#4ADE80',
-    successBg: 'rgba(74, 222, 128, 0.14)',
-    warning: '#FBBF24',
-    warningText: '#FBBF24',
-    warningBg: 'rgba(251, 191, 36, 0.14)',
-    warningBorder: '#784E14',
+    success: '#34D399',
+    warning: '#9EB2CC',
+    warningBg: 'rgba(158, 178, 204, 0.16)',
     danger: '#F87171',
     dangerBg: 'rgba(248, 113, 113, 0.14)',
-    dangerBorder: '#6E262A',
 };
 
 export function useTheme() {
@@ -173,8 +145,8 @@ export function useTheme() {
             spacing,
             radii,
             typography,
-            shadow: isDark ? {} : lightShadow,
-            heroShadow: isDark ? {} : heroShadow,
+            shadow: flatSurface,
+            heroShadow: flatSurface,
         }),
         [isDark]
     );

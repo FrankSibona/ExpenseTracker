@@ -22,6 +22,15 @@ import { uploadReceipt, getReceiptDetailUrl } from '../services/cloudinary';
 import { extractReceiptData, isReceiptAiConfigured } from '../services/receiptAi';
 import AppBackground from '../components/AppBackground';
 import CategoryFormModal from '../components/CategoryFormModal';
+import DatePickerModal from '../components/DatePickerModal';
+
+function isSameDay(a, b) {
+    return (
+        a.getFullYear() === b.getFullYear() &&
+        a.getMonth() === b.getMonth() &&
+        a.getDate() === b.getDate()
+    );
+}
 
 export default function NewExpenseModal({ navigation, route }) {
     const insets = useSafeAreaInsets();
@@ -31,7 +40,15 @@ export default function NewExpenseModal({ navigation, route }) {
         [colors, spacing, radii, shadow, insets.bottom]
     );
 
-    const { addExpense, updateExpense, expenses, categories, addCategory } = useExpenses();
+    const {
+        addExpense,
+        updateExpense,
+        expenses,
+        categories,
+        addCategory,
+        checkCategoryLimit,
+        showToast,
+    } = useExpenses();
     const activeCategories = categories && categories.length > 0 ? categories : CATEGORIES;
     const [newCatModalVisible, setNewCatModalVisible] = useState(false);
     const editingId = route?.params?.expenseId;
@@ -55,6 +72,15 @@ export default function NewExpenseModal({ navigation, route }) {
         editingExpense?.category || activeCategories[0]?.name || 'Alimentación'
     );
     const [notas, setNotas] = useState(editingExpense?.notes ?? '');
+    const initialDate = useMemo(() => {
+        if (editingExpense?.createdAt) {
+            const parsed = new Date(editingExpense.createdAt);
+            if (!Number.isNaN(parsed.getTime())) return parsed;
+        }
+        return new Date();
+    }, [editingExpense?.createdAt]);
+    const [selectedDate, setSelectedDate] = useState(initialDate);
+    const [datePickerVisible, setDatePickerVisible] = useState(false);
     const [existingReceiptUrl, setExistingReceiptUrl] = useState(
         editingExpense?.receiptUrl || null
     );
@@ -102,6 +128,14 @@ export default function NewExpenseModal({ navigation, route }) {
                 fieldsUpdated++;
             }
 
+            if (extracted.date) {
+                const parsedAiDate = new Date(extracted.date);
+                if (!Number.isNaN(parsedAiDate.getTime())) {
+                    setSelectedDate(parsedAiDate);
+                    fieldsUpdated++;
+                }
+            }
+
             if (extracted.notes) {
                 setNotas((prev) => {
                     if (overwriteExisting || !prev.trim()) {
@@ -142,18 +176,35 @@ export default function NewExpenseModal({ navigation, route }) {
             category: categoria,
             notes: notas.trim(),
             receiptUrl,
+            createdAt: selectedDate.toISOString(),
         };
 
         if (isEditing) {
             updateExpense(editingExpense.id, payload);
         } else {
-            addExpense({ ...payload, createdAt: new Date().toISOString() });
+            addExpense(payload);
         }
+
+        const limitWarning = checkCategoryLimit({
+            categoryName: categoria,
+            amount: montoNumerico,
+            excludeExpenseId: isEditing ? editingExpense.id : null,
+            targetDate: selectedDate.toISOString(),
+        });
 
         setNombre('');
         setMonto('');
         setNotas('');
         clearReceipt();
+
+        if (limitWarning) {
+            showToast(
+                `Límite superado en ${limitWarning.categoryName}: $${limitWarning.monthlyTotal.toLocaleString('es-AR')} / $${limitWarning.limit.toLocaleString('es-AR')}`,
+                'warning',
+                4500
+            );
+        }
+
         if (navigation && navigation.goBack) {
             navigation.goBack();
         }
@@ -179,6 +230,13 @@ export default function NewExpenseModal({ navigation, route }) {
 
         if (!Number.isFinite(montoNumerico) || montoNumerico <= 0) {
             Alert.alert('Monto inválido', 'Ingresá un monto mayor a 0.');
+            return;
+        }
+
+        const endOfToday = new Date();
+        endOfToday.setHours(23, 59, 59, 999);
+        if (selectedDate.getTime() > endOfToday.getTime()) {
+            Alert.alert('Fecha inválida', 'No podés registrar un gasto con una fecha futura.');
             return;
         }
 
@@ -452,7 +510,6 @@ export default function NewExpenseModal({ navigation, route }) {
                                                 styles.chip,
                                                 isSelected && {
                                                     backgroundColor: catTheme.bg,
-                                                    borderColor: catTheme.border,
                                                 },
                                             ]}
                                         >
@@ -489,6 +546,100 @@ export default function NewExpenseModal({ navigation, route }) {
                                     <Text style={styles.addCatChipText}>Nueva</Text>
                                 </Pressable>
                             </View>
+                        </View>
+
+                        <View style={styles.fieldGroup}>
+                            <Text style={styles.label}>Fecha</Text>
+                            {(() => {
+                                const today = new Date();
+                                const yesterday = new Date();
+                                yesterday.setDate(today.getDate() - 1);
+                                const isTodaySelected = isSameDay(selectedDate, today);
+                                const isYesterdaySelected = isSameDay(selectedDate, yesterday);
+                                const isCustomSelected = !isTodaySelected && !isYesterdaySelected;
+
+                                const selectPresetDate = (d) => {
+                                    setSelectedDate(d);
+                                };
+
+                                return (
+                                    <View style={styles.chipsContainer}>
+                                        <Pressable
+                                            onPress={() => selectPresetDate(new Date())}
+                                            accessibilityRole="button"
+                                            style={[
+                                                styles.chip,
+                                                isTodaySelected && styles.dateChipActive,
+                                            ]}
+                                        >
+                                            <Text
+                                                style={[
+                                                    styles.chipText,
+                                                    isTodaySelected && styles.dateChipTextActive,
+                                                ]}
+                                            >
+                                                Hoy
+                                            </Text>
+                                        </Pressable>
+
+                                        <Pressable
+                                            onPress={() => {
+                                                const y = new Date();
+                                                y.setDate(y.getDate() - 1);
+                                                selectPresetDate(y);
+                                            }}
+                                            accessibilityRole="button"
+                                            style={[
+                                                styles.chip,
+                                                isYesterdaySelected && styles.dateChipActive,
+                                            ]}
+                                        >
+                                            <Text
+                                                style={[
+                                                    styles.chipText,
+                                                    isYesterdaySelected &&
+                                                        styles.dateChipTextActive,
+                                                ]}
+                                            >
+                                                Ayer
+                                            </Text>
+                                        </Pressable>
+
+                                        <Pressable
+                                            onPress={() => setDatePickerVisible(true)}
+                                            accessibilityRole="button"
+                                            style={[
+                                                styles.chip,
+                                                isCustomSelected && styles.dateChipActive,
+                                            ]}
+                                        >
+                                            <Ionicons
+                                                name="calendar-outline"
+                                                size={14}
+                                                color={
+                                                    isCustomSelected
+                                                        ? colors.filterActiveText
+                                                        : colors.textMuted
+                                                }
+                                            />
+                                            <Text
+                                                style={[
+                                                    styles.chipText,
+                                                    isCustomSelected && styles.dateChipTextActive,
+                                                ]}
+                                            >
+                                                {isCustomSelected
+                                                    ? selectedDate.toLocaleDateString('es-AR', {
+                                                          day: 'numeric',
+                                                          month: 'short',
+                                                          year: 'numeric',
+                                                      })
+                                                    : 'Elegir fecha'}
+                                            </Text>
+                                        </Pressable>
+                                    </View>
+                                );
+                            })()}
                         </View>
 
                         <View style={styles.lastFieldGroup}>
@@ -554,6 +705,13 @@ export default function NewExpenseModal({ navigation, route }) {
                             return res;
                         }}
                     />
+
+                    <DatePickerModal
+                        visible={datePickerVisible}
+                        value={selectedDate}
+                        onSelect={(d) => setSelectedDate(d)}
+                        onClose={() => setDatePickerVisible(false)}
+                    />
                 </ScrollView>
             </KeyboardAvoidingView>
         </AppBackground>
@@ -575,8 +733,6 @@ const createStyles = (colors, spacing, radii, shadow, bottomInset) =>
         sectionCard: {
             backgroundColor: colors.card,
             borderRadius: radii.lg,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             padding: 18,
             ...shadow,
         },
@@ -621,8 +777,6 @@ const createStyles = (colors, spacing, radii, shadow, bottomInset) =>
             flexDirection: 'row',
             alignItems: 'center',
             backgroundColor: colors.background,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             borderRadius: radii.md,
             paddingHorizontal: 16,
             minHeight: 54,
@@ -643,8 +797,6 @@ const createStyles = (colors, spacing, radii, shadow, bottomInset) =>
         },
         input: {
             backgroundColor: colors.background,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             borderRadius: radii.md,
             paddingHorizontal: 14,
             paddingVertical: 12,
@@ -668,14 +820,19 @@ const createStyles = (colors, spacing, radii, shadow, bottomInset) =>
             gap: 6,
             paddingHorizontal: 13,
             borderRadius: radii.pill,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             backgroundColor: colors.background,
         },
         chipText: {
             fontSize: 13,
             fontWeight: '500',
             color: colors.textSecondary,
+        },
+        dateChipActive: {
+            backgroundColor: colors.filterActiveBg,
+        },
+        dateChipTextActive: {
+            color: colors.filterActiveText,
+            fontWeight: '600',
         },
         addCatChip: {
             minHeight: 38,
@@ -703,8 +860,6 @@ const createStyles = (colors, spacing, radii, shadow, bottomInset) =>
             justifyContent: 'center',
             gap: 7,
             borderRadius: radii.pill,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             backgroundColor: colors.background,
         },
         receiptButtonPressed: {
@@ -763,8 +918,6 @@ const createStyles = (colors, spacing, radii, shadow, bottomInset) =>
             alignItems: 'center',
             justifyContent: 'center',
             borderRadius: radii.pill,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             backgroundColor: colors.background,
             gap: 6,
         },
@@ -780,8 +933,6 @@ const createStyles = (colors, spacing, radii, shadow, bottomInset) =>
             alignItems: 'center',
             justifyContent: 'center',
             borderRadius: radii.pill,
-            borderWidth: 1,
-            borderColor: colors.dangerBorder,
             backgroundColor: colors.dangerBg,
             gap: 6,
         },

@@ -1,7 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View, Pressable, ScrollView, TextInput } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
 import ExpenseItem from '../components/ExpenseItem';
@@ -9,7 +8,7 @@ import AppBackground from '../components/AppBackground';
 import FloatingAddButton from '../components/FloatingAddButton';
 import { useExpenses } from '../context/ExpensesContext';
 
-export default function ExpensesScreen({ navigation }) {
+export default function ExpensesScreen({ navigation, route }) {
     const insets = useSafeAreaInsets();
     const { colors, isDark, spacing, radii, typography, shadow } = useTheme();
     const styles = useMemo(
@@ -20,13 +19,50 @@ export default function ExpensesScreen({ navigation }) {
     const { expenses, categories } = useExpenses();
     const [selectedCategory, setSelectedCategory] = useState('Todos');
     const [searchQuery, setSearchQuery] = useState('');
+    const [seenOverLimit, setSeenOverLimit] = useState(() => new Set());
+
+    const markCategorySeen = (categoryName) => {
+        if (!categoryName || categoryName === 'Todos') return;
+        setSeenOverLimit((prev) => {
+            if (prev.has(categoryName)) return prev;
+            const next = new Set(prev);
+            next.add(categoryName);
+            return next;
+        });
+    };
+
+    useEffect(() => {
+        const targetCategory = route?.params?.initialCategory;
+        if (targetCategory) {
+            setSelectedCategory(targetCategory);
+            setSearchQuery('');
+            markCategorySeen(targetCategory);
+        }
+    }, [route?.params?.initialCategory]);
 
     const listaGastos = expenses || [];
+
+    const currentMonthLabel = useMemo(() => {
+        return new Date().toLocaleDateString('es-AR', { month: 'long' });
+    }, []);
+
+    const currentMonthExpenses = useMemo(() => {
+        const now = new Date();
+        const currentMonth = now.getMonth();
+        const currentYear = now.getFullYear();
+
+        return listaGastos.filter((item) => {
+            const dateStr = item.createdAt || item.fecha;
+            if (!dateStr) return false;
+            const d = new Date(dateStr);
+            return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+        });
+    }, [listaGastos]);
 
     const filteredExpenses = useMemo(() => {
         const cleanQuery = searchQuery.trim().toLowerCase();
 
-        return listaGastos.filter((item) => {
+        return currentMonthExpenses.filter((item) => {
             const cat = item.category || item.categoria || '';
             const matchesCategory =
                 selectedCategory === 'Todos' ||
@@ -44,7 +80,7 @@ export default function ExpensesScreen({ navigation }) {
                 cat.toLowerCase().includes(cleanQuery)
             );
         });
-    }, [listaGastos, selectedCategory, searchQuery]);
+    }, [currentMonthExpenses, selectedCategory, searchQuery]);
 
     const totalMostrado = useMemo(
         () =>
@@ -60,6 +96,41 @@ export default function ExpensesScreen({ navigation }) {
         [categories]
     );
 
+    const { overLimitCategories, selectedCategoryLimitInfo } = useMemo(() => {
+        const monthSums = {};
+        for (const item of currentMonthExpenses) {
+            const cat = item.category || item.categoria || '';
+            monthSums[cat] = (monthSums[cat] || 0) + Number(item.amount ?? item.monto ?? 0);
+        }
+
+        const overSet = new Set();
+        for (const cat of categories || []) {
+            const limit = Number(cat.monthlyLimit || 0);
+            if (limit > 0 && (monthSums[cat.name] || 0) > limit) {
+                overSet.add(cat.name);
+            }
+        }
+
+        let limitInfo = null;
+        if (selectedCategory !== 'Todos') {
+            const catObj = (categories || []).find((c) => c.name === selectedCategory);
+            const limit = Number(catObj?.monthlyLimit || 0);
+            if (limit > 0) {
+                const spentThisMonth = monthSums[selectedCategory] || 0;
+                limitInfo = {
+                    limit,
+                    spentThisMonth,
+                    exceeded: spentThisMonth > limit,
+                };
+            }
+        }
+
+        return {
+            overLimitCategories: overSet,
+            selectedCategoryLimitInfo: limitInfo,
+        };
+    }, [currentMonthExpenses, categories, selectedCategory]);
+
     const hasActiveFilter = selectedCategory !== 'Todos' || searchQuery.trim().length > 0;
 
     return (
@@ -72,7 +143,7 @@ export default function ExpensesScreen({ navigation }) {
                 </View>
 
                 {/* Buscador rápido */}
-                {listaGastos.length > 0 ? (
+                {currentMonthExpenses.length > 0 ? (
                     <View style={styles.searchWrapper}>
                         <Ionicons name="search-outline" size={18} color={colors.textMuted} />
                         <TextInput
@@ -103,7 +174,7 @@ export default function ExpensesScreen({ navigation }) {
             </View>
 
             {/* Filtros estilo pill + atajo directo para editar categorías */}
-            {listaGastos.length > 0 ? (
+            {currentMonthExpenses.length > 0 ? (
                 <View style={styles.filtersWrapper}>
                     <ScrollView
                         horizontal
@@ -112,56 +183,52 @@ export default function ExpensesScreen({ navigation }) {
                     >
                         {filterOptions.map((option) => {
                             const active = selectedCategory === option;
-                            if (active) {
-                                return (
-                                    <Pressable
-                                        key={option}
-                                        onPress={() => setSelectedCategory(option)}
-                                        accessibilityRole="button"
-                                        accessibilityState={{ selected: true }}
-                                    >
-                                        <LinearGradient
-                                            colors={[
-                                                colors.chipGradientStart,
-                                                colors.chipGradientEnd,
-                                            ]}
-                                            start={{ x: 0, y: 0 }}
-                                            end={{ x: 1, y: 1 }}
-                                            style={[styles.filterChip, styles.filterChipActive]}
-                                        >
-                                            <Text style={styles.filterChipTextActive}>
-                                                {option}
-                                            </Text>
-                                        </LinearGradient>
-                                    </Pressable>
-                                );
-                            }
+                            const showAlertDot =
+                                overLimitCategories.has(option) && !seenOverLimit.has(option);
                             return (
                                 <Pressable
                                     key={option}
-                                    onPress={() => setSelectedCategory(option)}
+                                    onPress={() => {
+                                        setSelectedCategory(option);
+                                        markCategorySeen(option);
+                                    }}
                                     accessibilityRole="button"
-                                    accessibilityState={{ selected: false }}
-                                    style={styles.filterChip}
+                                    accessibilityState={{ selected: active }}
+                                    style={[
+                                        styles.filterChip,
+                                        active && styles.filterChipActive,
+                                    ]}
                                 >
-                                    <Text style={styles.filterChipText}>{option}</Text>
+                                    <Text
+                                        style={[
+                                            styles.filterChipText,
+                                            active && styles.filterChipTextActive,
+                                        ]}
+                                    >
+                                        {option}
+                                    </Text>
+                                    {showAlertDot ? (
+                                        <Ionicons
+                                            name="alert-circle"
+                                            size={14}
+                                            color={colors.danger}
+                                        />
+                                    ) : null}
                                 </Pressable>
                             );
                         })}
 
-                        {/* Atajo contextual al final de los filtros */}
+                        {/* Botón circular + al final de los filtros (estilo WhatsApp) */}
                         <Pressable
                             onPress={() => navigation.navigate('ManageCategories')}
-                            style={styles.manageCatsChip}
+                            style={({ pressed }) => [
+                                styles.manageCatsButton,
+                                pressed && { opacity: 0.72 },
+                            ]}
                             accessibilityRole="button"
                             accessibilityLabel="Administrar categorías"
                         >
-                            <Ionicons
-                                name="options-outline"
-                                size={15}
-                                color={colors.primary}
-                            />
-                            <Text style={styles.manageCatsChipText}>Editar</Text>
+                            <Ionicons name="add" size={20} color={colors.text} />
                         </Pressable>
                     </ScrollView>
                 </View>
@@ -177,13 +244,13 @@ export default function ExpensesScreen({ navigation }) {
                         />
                     </View>
                     <Text style={styles.emptyTitle}>
-                        {listaGastos.length === 0
-                            ? 'Todavía no registraste gastos'
+                        {currentMonthExpenses.length === 0
+                            ? `Sin gastos en ${currentMonthLabel}`
                             : 'No encontramos coincidencias'}
                     </Text>
                     <Text style={styles.emptyText}>
-                        {listaGastos.length === 0
-                            ? 'Tocá el botón “+” abajo a la derecha para cargar tu primer gasto.'
+                        {currentMonthExpenses.length === 0
+                            ? 'Tocá el botón “+” para cargar un gasto o revisá meses anteriores en la pestaña Meses.'
                             : 'Probá con otro término de búsqueda o cambiando la categoría.'}
                     </Text>
 
@@ -206,6 +273,36 @@ export default function ExpensesScreen({ navigation }) {
                     showsVerticalScrollIndicator={false}
                     keyboardShouldPersistTaps="handled"
                 >
+                    <View style={styles.totalCard}>
+                        <View style={styles.totalInfo}>
+                            <Text style={styles.totalLabel}>
+                                {selectedCategory === 'Todos' && !searchQuery.trim()
+                                    ? `Total de ${currentMonthLabel}`
+                                    : 'Subtotal filtrado'}
+                            </Text>
+                            <Text style={styles.totalCount}>
+                                {filteredExpenses.length}{' '}
+                                {filteredExpenses.length === 1 ? 'registro' : 'registros'}
+                            </Text>
+                            {selectedCategoryLimitInfo ? (
+                                <Text
+                                    style={[
+                                        styles.limitHint,
+                                        selectedCategoryLimitInfo.exceeded && styles.limitHintExceeded,
+                                    ]}
+                                >
+                                    Límite: $
+                                    {selectedCategoryLimitInfo.limit.toLocaleString('es-AR')}/mes ·
+                                    Este mes: $
+                                    {selectedCategoryLimitInfo.spentThisMonth.toLocaleString('es-AR')}
+                                </Text>
+                            ) : null}
+                        </View>
+                        <Text style={styles.totalAmount}>
+                            ${totalMostrado.toLocaleString('es-AR')}
+                        </Text>
+                    </View>
+
                     <View style={styles.groupedContainer}>
                         {filteredExpenses.map((item, idx) => (
                             <ExpenseItem
@@ -223,23 +320,6 @@ export default function ExpensesScreen({ navigation }) {
                                 }
                             />
                         ))}
-                    </View>
-
-                    <View style={styles.totalCard}>
-                        <View>
-                            <Text style={styles.totalLabel}>
-                                {selectedCategory === 'Todos' && !searchQuery.trim()
-                                    ? 'Total acumulado'
-                                    : 'Subtotal filtrado'}
-                            </Text>
-                            <Text style={styles.totalCount}>
-                                {filteredExpenses.length}{' '}
-                                {filteredExpenses.length === 1 ? 'registro' : 'registros'}
-                            </Text>
-                        </View>
-                        <Text style={styles.totalAmount}>
-                            ${totalMostrado.toLocaleString('es-AR')}
-                        </Text>
                     </View>
                 </ScrollView>
             )}
@@ -269,18 +349,11 @@ const createStyles = (colors, isDark, spacing, radii, typography, shadow, topIns
             color: colors.text,
             marginBottom: 3,
         },
-        subtitle: {
-            fontSize: 13,
-            color: colors.textMuted,
-            fontVariant: ['tabular-nums'],
-        },
         searchWrapper: {
             flexDirection: 'row',
             alignItems: 'center',
             backgroundColor: colors.card,
             borderRadius: radii.pill,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             paddingHorizontal: 14,
             minHeight: 44,
             marginBottom: 12,
@@ -302,16 +375,16 @@ const createStyles = (colors, isDark, spacing, radii, typography, shadow, topIns
         },
         filterChip: {
             minHeight: 36,
-            paddingHorizontal: 15,
+            paddingHorizontal: 16,
             borderRadius: radii.pill,
-            backgroundColor: isDark ? colors.card : 'rgba(255, 255, 255, 0.72)',
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
+            backgroundColor: colors.card,
+            flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'center',
+            gap: 5,
         },
         filterChipActive: {
-            borderColor: isDark ? colors.primary : '#90C2F9',
+            backgroundColor: colors.filterActiveBg,
         },
         filterChipText: {
             fontSize: 13,
@@ -320,23 +393,16 @@ const createStyles = (colors, isDark, spacing, radii, typography, shadow, topIns
         },
         filterChipTextActive: {
             fontSize: 13,
-            color: colors.text,
-            fontWeight: '600',
+            color: colors.filterActiveText,
+            fontWeight: '700',
         },
-        manageCatsChip: {
-            minHeight: 36,
-            paddingHorizontal: 13,
-            borderRadius: radii.pill,
-            backgroundColor: colors.primarySoft,
-            flexDirection: 'row',
+        manageCatsButton: {
+            width: 36,
+            height: 36,
+            borderRadius: 18,
+            backgroundColor: colors.card,
             alignItems: 'center',
             justifyContent: 'center',
-            gap: 5,
-        },
-        manageCatsChipText: {
-            fontSize: 12,
-            fontWeight: '600',
-            color: colors.primary,
         },
         listContainer: {
             paddingHorizontal: spacing.xl,
@@ -345,8 +411,6 @@ const createStyles = (colors, isDark, spacing, radii, typography, shadow, topIns
         groupedContainer: {
             backgroundColor: colors.card,
             borderRadius: radii.lg,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             overflow: 'hidden',
             ...shadow,
         },
@@ -384,8 +448,6 @@ const createStyles = (colors, isDark, spacing, radii, typography, shadow, topIns
             minHeight: 44,
             paddingHorizontal: 18,
             borderRadius: radii.pill,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             backgroundColor: colors.card,
             alignItems: 'center',
             justifyContent: 'center',
@@ -401,13 +463,15 @@ const createStyles = (colors, isDark, spacing, radii, typography, shadow, topIns
             paddingVertical: 16,
             paddingHorizontal: spacing.lg,
             borderRadius: radii.lg,
-            marginTop: spacing.md,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
+            marginBottom: spacing.md,
             flexDirection: 'row',
             justifyContent: 'space-between',
             alignItems: 'center',
             ...shadow,
+        },
+        totalInfo: {
+            flex: 1,
+            marginRight: 12,
         },
         totalLabel: {
             fontSize: 14,
@@ -418,6 +482,17 @@ const createStyles = (colors, isDark, spacing, radii, typography, shadow, topIns
             fontSize: 12,
             color: colors.textMuted,
             marginTop: 2,
+        },
+        limitHint: {
+            fontSize: 12,
+            fontWeight: '500',
+            color: colors.textMuted,
+            marginTop: 4,
+            fontVariant: ['tabular-nums'],
+        },
+        limitHintExceeded: {
+            color: colors.danger,
+            fontWeight: '600',
         },
         totalAmount: {
             fontSize: 21,

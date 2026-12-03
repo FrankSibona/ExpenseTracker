@@ -25,6 +25,7 @@ export default function ExpenseItem({
     hasPendingWrites,
     grouped = false,
     showDivider = false,
+    hideAmount = false,
     onPress,
 }) {
     const { colors, isDark, radii, spacing, shadow } = useTheme();
@@ -54,9 +55,7 @@ export default function ExpenseItem({
 
                 <View style={styles.metaRow}>
                     {itemCategory ? (
-                        <Text style={[styles.categoryText, { color: categoryTheme.text }]}>
-                            {itemCategory}
-                        </Text>
+                        <Text style={styles.categoryText}>{itemCategory}</Text>
                     ) : null}
 
                     {itemCategory && shortDate ? <Text style={styles.dot}>·</Text> : null}
@@ -80,7 +79,9 @@ export default function ExpenseItem({
                 />
             ) : null}
 
-            <Text style={styles.amount}>${itemAmount.toLocaleString('es-AR')}</Text>
+            <Text style={styles.amount}>
+                {hideAmount ? '$ ••••' : `$${itemAmount.toLocaleString('es-AR')}`}
+            </Text>
 
             {onPress ? (
                 <Ionicons
@@ -119,8 +120,6 @@ const createStyles = (colors, radii, spacing, shadow) =>
             marginBottom: 10,
             flexDirection: 'row',
             alignItems: 'center',
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             ...shadow,
         },
         groupedRow: {
@@ -163,7 +162,8 @@ const createStyles = (colors, radii, spacing, shadow) =>
         },
         categoryText: {
             fontSize: 12,
-            fontWeight: '600',
+            fontWeight: '500',
+            color: colors.textMuted,
         },
         dot: {
             fontSize: 12,
@@ -194,8 +194,6 @@ const createStyles = (colors, radii, spacing, shadow) =>
             borderRadius: 8,
             marginLeft: 10,
             backgroundColor: colors.surfaceAlt,
-            borderWidth: 1,
-            borderColor: colors.borderSubtle,
         },
         amount: {
             fontSize: 15,

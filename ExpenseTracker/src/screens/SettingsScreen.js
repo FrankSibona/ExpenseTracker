@@ -199,10 +199,6 @@ const createStyles = (colors, spacing, radii, typography, shadow, topInset) =>
             color: colors.text,
             marginBottom: 3,
         },
-        subtitle: {
-            fontSize: 14,
-            color: colors.textMuted,
-        },
         groupLabel: {
             fontSize: 11,
             fontWeight: '700',
@@ -216,8 +212,6 @@ const createStyles = (colors, spacing, radii, typography, shadow, topInset) =>
             borderRadius: radii.lg,
             paddingHorizontal: 16,
             paddingVertical: 4,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             marginBottom: 22,
             ...shadow,
         },
@@ -261,8 +255,6 @@ const createStyles = (colors, spacing, radii, typography, shadow, topInset) =>
             gap: 10,
             backgroundColor: colors.card,
             borderRadius: radii.lg,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             padding: 16,
             ...shadow,
         },

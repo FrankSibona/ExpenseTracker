@@ -10,6 +10,7 @@ import {
     updateDoc,
     doc,
     serverTimestamp,
+    Timestamp,
 } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { CATEGORIES as DEFAULT_CATEGORIES, buildCategoryObject } from '../data/categories';
@@ -34,20 +35,20 @@ export function ExpensesProvider({ children }) {
     const [isExpensesLoaded, setIsExpensesLoaded] = useState(false);
     const [isSettingsLoaded, setIsSettingsLoaded] = useState(false);
     const [isCategoriesLoaded, setIsCategoriesLoaded] = useState(false);
-    const [toastMessage, setToastMessage] = useState('');
+    const [toastMessage, setToastMessage] = useState(null);
     const toastTimeoutRef = useRef(null);
 
     const isLoaded = isExpensesLoaded && isSettingsLoaded && isCategoriesLoaded;
 
-    const showToast = useCallback((message) => {
+    const showToast = useCallback((message, type = 'success', duration = 2400) => {
         if (!message) return;
         if (toastTimeoutRef.current) {
             clearTimeout(toastTimeoutRef.current);
         }
-        setToastMessage(message);
+        setToastMessage({ message, type });
         toastTimeoutRef.current = setTimeout(() => {
-            setToastMessage('');
-        }, 2400);
+            setToastMessage(null);
+        }, duration);
     }, []);
 
     useEffect(() => {
@@ -75,7 +76,38 @@ export function ExpensesProvider({ children }) {
                 if (storedCategories !== null && isMounted) {
                     const parsedCats = JSON.parse(storedCategories);
                     if (Array.isArray(parsedCats) && parsedCats.length > 0) {
-                        setCategories(parsedCats.map((c) => buildCategoryObject(c)));
+                        const baseIds = new Set([
+                            'alimentacion',
+                            'transporte',
+                            'servicios',
+                            'salud',
+                            'entretenimiento',
+                            'otros',
+                        ]);
+                        const migrated = parsedCats.map((c) => {
+                            // Si es una categoría base, aplicar el color limpio actual de su rubro
+                            if (baseIds.has(c.id)) {
+                                const baseDef = DEFAULT_CATEGORIES.find((d) => d.id === c.id);
+                                if (baseDef) {
+                                    return buildCategoryObject({
+                                        ...c,
+                                        presetKey: baseDef.presetKey,
+                                    });
+                                }
+                            }
+                            return buildCategoryObject(c);
+                        });
+
+                        // Asegurar que exista la categoría "Otros" si aún no estaba creada
+                        const hasOtros = migrated.some(
+                            (c) => c.id === 'otros' || c.name.toLowerCase() === 'otros'
+                        );
+                        if (!hasOtros) {
+                            const otrosDef = DEFAULT_CATEGORIES.find((d) => d.id === 'otros');
+                            if (otrosDef) migrated.push(otrosDef);
+                        }
+
+                        setCategories(migrated);
                     }
                 }
             } catch (error) {
@@ -188,13 +220,21 @@ export function ExpensesProvider({ children }) {
         const notes = (data.notes ?? data.notas ?? '').trim();
         const receiptUrl = data.receiptUrl || null;
 
+        let createdAtField = serverTimestamp();
+        if (data.createdAt) {
+            const parsedDate = new Date(data.createdAt);
+            if (!Number.isNaN(parsedDate.getTime())) {
+                createdAtField = Timestamp.fromDate(parsedDate);
+            }
+        }
+
         const newDocData = {
             title,
             amount,
             category,
             notes,
             receiptUrl,
-            createdAt: serverTimestamp(),
+            createdAt: createdAtField,
         };
 
         addDoc(collection(db, 'expenses'), newDocData).catch((err) => {
@@ -230,6 +270,13 @@ export function ExpensesProvider({ children }) {
             receiptUrl: data.receiptUrl || null,
         };
 
+        if (data.createdAt) {
+            const parsedDate = new Date(data.createdAt);
+            if (!Number.isNaN(parsedDate.getTime())) {
+                changes.createdAt = Timestamp.fromDate(parsedDate);
+            }
+        }
+
         updateDoc(doc(db, 'expenses', String(id)), changes).catch((err) => {
             console.error('[ExpensesContext] Error al actualizar gasto en Firestore:', err);
         });
@@ -247,7 +294,7 @@ export function ExpensesProvider({ children }) {
     };
 
     // 6. CRUD de categorías
-    const addCategory = ({ name, icon, presetKey }) => {
+    const addCategory = ({ name, icon, presetKey, monthlyLimit = null }) => {
         const cleanName = String(name || '').trim();
         if (!cleanName) {
             return { ok: false, error: 'Ingresá un nombre para la categoría.' };
@@ -263,7 +310,8 @@ export function ExpensesProvider({ children }) {
         const newCategory = buildCategoryObject({
             name: cleanName,
             icon: icon || 'pricetag-outline',
-            presetKey: presetKey || 'steel',
+            presetKey: presetKey || 'indigo',
+            monthlyLimit,
         });
 
         setCategories((prev) => [...prev, newCategory]);
@@ -271,7 +319,7 @@ export function ExpensesProvider({ children }) {
         return { ok: true, category: newCategory };
     };
 
-    const updateCategory = (id, { name, icon, presetKey }) => {
+    const updateCategory = (id, { name, icon, presetKey, monthlyLimit }) => {
         const cleanName = String(name || '').trim();
         if (!cleanName) {
             return { ok: false, error: 'Ingresá un nombre para la categoría.' };
@@ -289,7 +337,8 @@ export function ExpensesProvider({ children }) {
             id,
             name: cleanName,
             icon: icon || existing?.icon || 'pricetag-outline',
-            presetKey: presetKey || existing?.presetKey || 'steel',
+            presetKey: presetKey || existing?.presetKey || 'indigo',
+            monthlyLimit: monthlyLimit !== undefined ? monthlyLimit : existing?.monthlyLimit,
         });
 
         setCategories((prev) => prev.map((c) => (c.id === id ? updated : c)));
@@ -327,6 +376,46 @@ export function ExpensesProvider({ children }) {
         showToast('Categorías restauradas');
     };
 
+    const checkCategoryLimit = useCallback(
+        ({ categoryName, amount, excludeExpenseId = null, targetDate = null }) => {
+            const cat = categories.find((c) => c.name === categoryName);
+            const limit = Number(cat?.monthlyLimit || 0);
+            if (!limit || limit <= 0) return null;
+
+            const refDate = targetDate ? new Date(targetDate) : new Date();
+            const safeRef = Number.isNaN(refDate.getTime()) ? new Date() : refDate;
+            const targetMonth = safeRef.getMonth();
+            const targetYear = safeRef.getFullYear();
+
+            const existingMonthTotal = expenses.reduce((acc, item) => {
+                if (excludeExpenseId && String(item.id) === String(excludeExpenseId)) {
+                    return acc;
+                }
+                const itemCat = item.category || item.categoria || '';
+                if (itemCat !== categoryName) return acc;
+
+                const dateStr = item.createdAt || item.fecha;
+                if (!dateStr) return acc;
+                const d = new Date(dateStr);
+                if (d.getMonth() === targetMonth && d.getFullYear() === targetYear) {
+                    return acc + Number(item.amount ?? item.monto ?? 0);
+                }
+                return acc;
+            }, 0);
+
+            const newMonthlyTotal = existingMonthTotal + Number(amount || 0);
+            if (newMonthlyTotal > limit) {
+                return {
+                    categoryName,
+                    monthlyTotal: newMonthlyTotal,
+                    limit,
+                };
+            }
+            return null;
+        },
+        [categories, expenses]
+    );
+
     const updateSettings = (newSettings) => {
         setSettings((prev) => ({
             ...prev,
@@ -347,6 +436,7 @@ export function ExpensesProvider({ children }) {
                 updateCategory,
                 removeCategory,
                 resetDefaultCategories,
+                checkCategoryLimit,
                 settings,
                 updateSettings,
                 toastMessage,

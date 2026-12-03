@@ -69,8 +69,6 @@ const createStyles = (colors, radii, spacing, shadow) =>
             borderRadius: radii.xl,
             padding: 28,
             alignItems: 'center',
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             ...shadow,
         },
         iconBadge: {
@@ -103,8 +101,6 @@ const createStyles = (colors, radii, spacing, shadow) =>
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: colors.dangerBg,
-            borderWidth: 1,
-            borderColor: colors.dangerBorder,
             borderRadius: radii.md,
             paddingVertical: 10,
             paddingHorizontal: 12,

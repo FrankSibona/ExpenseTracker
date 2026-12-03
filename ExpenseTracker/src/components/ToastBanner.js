@@ -10,8 +10,11 @@ export default function ToastBanner({ message }) {
     const opacity = useRef(new Animated.Value(0)).current;
     const translateY = useRef(new Animated.Value(-16)).current;
 
+    const text = typeof message === 'string' ? message : message?.message || '';
+    const isWarning = typeof message === 'object' && message?.type === 'warning';
+
     useEffect(() => {
-        if (message) {
+        if (text) {
             Animated.parallel([
                 Animated.timing(opacity, {
                     toValue: 1,
@@ -31,9 +34,9 @@ export default function ToastBanner({ message }) {
                 useNativeDriver: true,
             }).start();
         }
-    }, [message, opacity, translateY]);
+    }, [text, opacity, translateY]);
 
-    if (!message) return null;
+    if (!text) return null;
 
     return (
         <Animated.View
@@ -51,15 +54,23 @@ export default function ToastBanner({ message }) {
                 style={[
                     styles.pill,
                     {
-                        backgroundColor: colors.hero,
-                        borderColor: colors.heroBorder,
+                        backgroundColor: isWarning ? colors.danger : colors.hero,
                         borderRadius: radii.pill,
                         ...heroShadow,
                     },
                 ]}
             >
-                <Ionicons name="checkmark-circle" size={17} color={colors.heroDot} />
-                <Text style={[styles.text, { color: colors.onHero }]}>{message}</Text>
+                <Ionicons
+                    name={isWarning ? 'alert-circle' : 'checkmark-circle'}
+                    size={18}
+                    color={isWarning ? '#FFFFFF' : colors.onHeroMuted}
+                />
+                <Text
+                    style={[styles.text, { color: isWarning ? '#FFFFFF' : colors.onHero }]}
+                    numberOfLines={2}
+                >
+                    {text}
+                </Text>
             </View>
         </Animated.View>
     );
@@ -80,10 +91,10 @@ const styles = StyleSheet.create({
         gap: 8,
         paddingVertical: 10,
         paddingHorizontal: 18,
-        borderWidth: 1,
     },
     text: {
         fontSize: 13,
         fontWeight: '600',
+        flexShrink: 1,
     },
 });

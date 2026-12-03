@@ -30,12 +30,16 @@ export default function CategoryFormModal({
     const [name, setName] = useState('');
     const [icon, setIcon] = useState(CATEGORY_ICONS[0]);
     const [presetKey, setPresetKey] = useState(CATEGORY_PRESETS[0].key);
+    const [monthlyLimit, setMonthlyLimit] = useState('');
 
     useEffect(() => {
         if (visible) {
             setName(initialCategory?.name || '');
             setIcon(initialCategory?.icon || CATEGORY_ICONS[0]);
             setPresetKey(initialCategory?.presetKey || CATEGORY_PRESETS[0].key);
+            setMonthlyLimit(
+                initialCategory?.monthlyLimit ? String(initialCategory.monthlyLimit) : ''
+            );
         }
     }, [visible, initialCategory]);
 
@@ -45,10 +49,18 @@ export default function CategoryFormModal({
     }, [name, icon, presetKey, isDark]);
 
     const handleSave = () => {
+        const cleanLimit = monthlyLimit.replace(',', '.').trim();
+        const parsedLimit = cleanLimit ? Number(cleanLimit) : null;
+        if (cleanLimit && (Number.isNaN(parsedLimit) || parsedLimit <= 0)) {
+            Alert.alert('Atención', 'Si cargás un límite mensual, debe ser mayor a 0.');
+            return;
+        }
+
         const result = onSubmit({
             name,
             icon,
             presetKey,
+            monthlyLimit: parsedLimit,
         });
 
         if (result && !result.ok) {
@@ -119,6 +131,21 @@ export default function CategoryFormModal({
                             maxLength={28}
                         />
 
+                        {/* Límite mensual opcional */}
+                        <Text style={styles.label}>Límite mensual (opcional)</Text>
+                        <View style={styles.limitWrapper}>
+                            <Text style={styles.limitPrefix}>$</Text>
+                            <TextInput
+                                style={styles.limitInput}
+                                placeholder="Sin límite"
+                                placeholderTextColor={colors.placeholder}
+                                keyboardType="decimal-pad"
+                                value={monthlyLimit}
+                                onChangeText={setMonthlyLimit}
+                                maxLength={12}
+                            />
+                        </View>
+
                         {/* Selector de color */}
                         <Text style={styles.label}>Color</Text>
                         <View style={styles.colorsGrid}>
@@ -158,7 +185,6 @@ export default function CategoryFormModal({
                                             styles.iconOption,
                                             selected && {
                                                 backgroundColor: previewTheme.bg,
-                                                borderColor: previewTheme.border,
                                             },
                                         ]}
                                     >
@@ -214,8 +240,6 @@ const createStyles = (colors, radii, spacing, shadow) =>
             borderRadius: radii.xl,
             padding: 22,
             maxHeight: '86%',
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             ...shadow,
         },
         headerRow: {
@@ -255,14 +279,33 @@ const createStyles = (colors, radii, spacing, shadow) =>
         },
         input: {
             backgroundColor: colors.background,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             borderRadius: radii.md,
             paddingHorizontal: 14,
             paddingVertical: 12,
             fontSize: 15,
             color: colors.text,
             marginBottom: 10,
+        },
+        limitWrapper: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: colors.background,
+            borderRadius: radii.md,
+            paddingHorizontal: 14,
+            marginBottom: 10,
+        },
+        limitPrefix: {
+            fontSize: 15,
+            fontWeight: '600',
+            color: colors.textMuted,
+            marginRight: 6,
+        },
+        limitInput: {
+            flex: 1,
+            paddingVertical: 12,
+            fontSize: 15,
+            color: colors.text,
+            fontVariant: ['tabular-nums'],
         },
         colorsGrid: {
             flexDirection: 'row',
@@ -292,8 +335,6 @@ const createStyles = (colors, radii, spacing, shadow) =>
             height: 44,
             borderRadius: 12,
             backgroundColor: colors.background,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             alignItems: 'center',
             justifyContent: 'center',
         },
@@ -306,8 +347,6 @@ const createStyles = (colors, radii, spacing, shadow) =>
             flex: 1,
             minHeight: 46,
             borderRadius: radii.pill,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             backgroundColor: colors.background,
             alignItems: 'center',
             justifyContent: 'center',

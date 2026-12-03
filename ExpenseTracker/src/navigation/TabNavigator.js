@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/theme';
 import HomeScreen from '../screens/HomeScreen';
 import ExpensesScreen from '../screens/ExpensesScreen';
+import MonthsScreen from '../screens/MonthsScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 
 const Tab = createBottomTabNavigator();
@@ -21,8 +22,7 @@ export default function TabNavigator() {
                 tabBarInactiveTintColor: colors.tabInactive,
                 tabBarStyle: {
                     backgroundColor: colors.tabBar,
-                    borderTopWidth: 1,
-                    borderTopColor: colors.borderSubtle,
+                    borderTopWidth: 0,
                     elevation: 0,
                     shadowOpacity: 0,
                     height: 58 + insets.bottom,
@@ -57,6 +57,20 @@ export default function TabNavigator() {
                     tabBarIcon: ({ color, focused }) => (
                         <Ionicons
                             name={focused ? 'receipt' : 'receipt-outline'}
+                            size={21}
+                            color={color}
+                        />
+                    ),
+                }}
+            />
+            <Tab.Screen
+                name="Meses"
+                component={MonthsScreen}
+                options={{
+                    tabBarLabel: 'Meses',
+                    tabBarIcon: ({ color, focused }) => (
+                        <Ionicons
+                            name={focused ? 'calendar' : 'calendar-outline'}
                             size={21}
                             color={color}
                         />

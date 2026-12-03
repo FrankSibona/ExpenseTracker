@@ -1,5 +1,5 @@
-import React, { useMemo } from 'react';
-import { StyleSheet, Text, View, Pressable, ScrollView } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { StyleSheet, Text, View, Pressable, ScrollView, LayoutAnimation } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
@@ -28,6 +28,8 @@ export default function HomeScreen({ navigation }) {
     );
 
     const { expenses, categories } = useExpenses();
+    const [showAllCategories, setShowAllCategories] = useState(false);
+    const [hideAmounts, setHideAmounts] = useState(false);
     const listaGastos = expenses || [];
 
     const { totalHistorico, totalMesActual, recientes, breakdown } = useMemo(() => {
@@ -38,6 +40,7 @@ export default function HomeScreen({ navigation }) {
         let total = 0;
         let mes = 0;
         const sumsByCat = {};
+        const monthSumsByCat = {};
 
         for (const item of listaGastos) {
             const amount = Number(item.amount ?? item.monto ?? 0);
@@ -51,19 +54,40 @@ export default function HomeScreen({ navigation }) {
                 const d = new Date(dateStr);
                 if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
                     mes += amount;
+                    monthSumsByCat[catName] = (monthSumsByCat[catName] || 0) + amount;
                 }
             }
         }
 
-        const sortedBreakdown = Object.entries(sumsByCat)
+        const rawEntries = Object.entries(sumsByCat)
             .filter(([, value]) => value > 0)
-            .sort((a, b) => b[1] - a[1])
-            .map(([name, value]) => ({
+            .sort((a, b) => b[1] - a[1]);
+
+        // Método de restos mayores para que los porcentajes siempre sumen exactamente 100%
+        const exactItems = rawEntries.map(([name, value], index) => {
+            const exact = total > 0 ? (value / total) * 100 : 0;
+            const floor = Math.floor(exact);
+            const catDef = (categories || []).find((c) => c.name === name);
+            const limit = Number(catDef?.monthlyLimit || 0);
+            const isOverLimit = limit > 0 && (monthSumsByCat[name] || 0) > limit;
+            return {
+                index,
                 name,
                 amount: value,
-                percent: total > 0 ? Math.round((value / total) * 100) : 0,
+                percent: floor,
+                remainder: exact - floor,
+                isOverLimit,
                 theme: getCategoryTheme(name, isDark, categories),
-            }));
+            };
+        });
+
+        let remaining = total > 0 ? 100 - exactItems.reduce((acc, i) => acc + i.percent, 0) : 0;
+        const byRemainder = [...exactItems].sort((a, b) => b.remainder - a.remainder);
+        for (let i = 0; i < remaining && i < byRemainder.length; i++) {
+            byRemainder[i].percent += 1;
+        }
+
+        const sortedBreakdown = exactItems;
 
         return {
             totalHistorico: total,
@@ -85,17 +109,28 @@ export default function HomeScreen({ navigation }) {
                 showsVerticalScrollIndicator={false}
             >
                 <View style={styles.header}>
-                    <Text style={styles.title}>ExpenseTracker</Text>
+                    <Text style={styles.title}>Balbo Tracker</Text>
                 </View>
 
-                {/* Tarjeta principal oscura estilo Slide 2 */}
+                {/* Tarjeta principal de Total acumulado en azul noche (#1E293B) */}
                 <View style={styles.heroCard}>
                     <View style={styles.heroTopRow}>
                         <Text style={styles.heroLabel}>Total acumulado</Text>
-                        <View style={styles.heroAccentDot} />
+                        <Pressable
+                            onPress={() => setHideAmounts((prev) => !prev)}
+                            hitSlop={10}
+                            accessibilityRole="button"
+                            accessibilityLabel={hideAmounts ? 'Mostrar montos' : 'Ocultar montos'}
+                        >
+                            <Ionicons
+                                name={hideAmounts ? 'eye-off-outline' : 'eye-outline'}
+                                size={20}
+                                color={colors.onHeroMuted}
+                            />
+                        </Pressable>
                     </View>
                     <Text style={styles.heroAmount}>
-                        ${totalHistorico.toLocaleString('es-AR')}
+                        {hideAmounts ? '$ ••••••' : `$${totalHistorico.toLocaleString('es-AR')}`}
                     </Text>
                 </View>
 
@@ -103,7 +138,7 @@ export default function HomeScreen({ navigation }) {
                 <View style={styles.statsGrid}>
                     <View style={styles.statCard}>
                         <View style={styles.statHeaderRow}>
-                            <View style={styles.statIconBadge}>
+                            <View style={[styles.statIconBadge, { backgroundColor: colors.primarySoft }]}>
                                 <Ionicons name="calendar-outline" size={14} color={colors.primary} />
                             </View>
                             <Text style={styles.statLabel} numberOfLines={1}>
@@ -111,13 +146,13 @@ export default function HomeScreen({ navigation }) {
                             </Text>
                         </View>
                         <Text style={styles.statValue} numberOfLines={1}>
-                            ${totalMesActual.toLocaleString('es-AR')}
+                            {hideAmounts ? '$ •••••' : `$${totalMesActual.toLocaleString('es-AR')}`}
                         </Text>
                     </View>
 
                     <View style={styles.statCard}>
                         <View style={styles.statHeaderRow}>
-                            <View style={styles.statIconBadge}>
+                            <View style={[styles.statIconBadge, { backgroundColor: colors.primarySoft }]}>
                                 <Ionicons name="layers-outline" size={14} color={colors.primary} />
                             </View>
                             <Text style={styles.statLabel}>Movimientos</Text>
@@ -161,8 +196,21 @@ export default function HomeScreen({ navigation }) {
                         </View>
 
                         <View style={styles.legendList}>
-                            {breakdown.slice(0, 4).map((item) => (
-                                <View key={item.name} style={styles.legendRow}>
+                            {(showAllCategories ? breakdown : breakdown.slice(0, 4)).map((item) => (
+                                <Pressable
+                                    key={item.name}
+                                    style={({ pressed }) => [
+                                        styles.legendRow,
+                                        pressed && { opacity: 0.7 },
+                                    ]}
+                                    onPress={() =>
+                                        navigation.navigate('Gastos', {
+                                            initialCategory: item.name,
+                                        })
+                                    }
+                                    accessibilityRole="button"
+                                    accessibilityLabel={`Ver gastos de ${item.name}`}
+                                >
                                     <View style={styles.legendLeft}>
                                         <View
                                             style={[
@@ -173,16 +221,53 @@ export default function HomeScreen({ navigation }) {
                                         <Text style={styles.legendName} numberOfLines={1}>
                                             {item.name}
                                         </Text>
+                                        {item.isOverLimit ? (
+                                            <Ionicons
+                                                name="alert-circle"
+                                                size={14}
+                                                color={colors.danger}
+                                            />
+                                        ) : null}
                                     </View>
                                     <View style={styles.legendRight}>
                                         <Text style={styles.legendPercent}>{item.percent}%</Text>
                                         <Text style={styles.legendAmount}>
-                                            ${item.amount.toLocaleString('es-AR')}
+                                            {hideAmounts
+                                                ? '$ ••••'
+                                                : `$${item.amount.toLocaleString('es-AR')}`}
                                         </Text>
                                     </View>
-                                </View>
+                                </Pressable>
                             ))}
                         </View>
+
+                        {breakdown.length > 4 ? (
+                            <Pressable
+                                style={({ pressed }) => [
+                                    styles.expandButton,
+                                    pressed && { opacity: 0.7 },
+                                ]}
+                                onPress={() => {
+                                    LayoutAnimation.configureNext(
+                                        LayoutAnimation.Presets.easeInEaseOut
+                                    );
+                                    setShowAllCategories((prev) => !prev);
+                                }}
+                                hitSlop={8}
+                                accessibilityRole="button"
+                            >
+                                <Text style={styles.expandButtonText}>
+                                    {showAllCategories
+                                        ? 'Ver menos'
+                                        : `Ver todas (${breakdown.length})`}
+                                </Text>
+                                <Ionicons
+                                    name={showAllCategories ? 'chevron-up' : 'chevron-down'}
+                                    size={15}
+                                    color={colors.primary}
+                                />
+                            </Pressable>
+                        ) : null}
                     </View>
                 ) : null}
 
@@ -190,6 +275,16 @@ export default function HomeScreen({ navigation }) {
                 <View style={styles.recentSection}>
                     <View style={styles.sectionHeader}>
                         <Text style={styles.sectionTitle}>Últimos movimientos</Text>
+                        {recientes.length > 0 ? (
+                            <Pressable
+                                onPress={() => navigation.navigate('Gastos')}
+                                hitSlop={8}
+                                accessibilityRole="button"
+                                accessibilityLabel="Ver todos los gastos"
+                            >
+                                <Text style={styles.sectionLink}>Ver todos</Text>
+                            </Pressable>
+                        ) : null}
                     </View>
 
                     {recientes.length === 0 ? (
@@ -203,39 +298,25 @@ export default function HomeScreen({ navigation }) {
                             </Text>
                         </View>
                     ) : (
-                        <>
-                            <View style={styles.groupedContainer}>
-                                {recientes.map((item, idx) => (
-                                    <ExpenseItem
-                                        key={String(item.id)}
-                                        title={item.title || item.descripcion}
-                                        amount={item.amount ?? item.monto}
-                                        category={item.category || item.categoria}
-                                        createdAt={item.createdAt || item.fecha}
-                                        receiptUrl={item.receiptUrl}
-                                        hasPendingWrites={item.hasPendingWrites}
-                                        grouped
-                                        showDivider={idx < recientes.length - 1}
-                                        onPress={() =>
-                                            navigation.navigate('ExpenseDetail', { id: item.id })
-                                        }
-                                    />
-                                ))}
-                            </View>
-
-                            <Pressable
-                                style={({ pressed }) => [
-                                    styles.glassButton,
-                                    pressed && styles.glassButtonPressed,
-                                ]}
-                                onPress={() => navigation.navigate('Gastos')}
-                                accessibilityRole="button"
-                                accessibilityLabel="Ver listado completo de gastos"
-                            >
-                                <Text style={styles.glassButtonText}>Ver listado completo</Text>
-                                <Ionicons name="arrow-forward" size={16} color={colors.text} />
-                            </Pressable>
-                        </>
+                        <View style={styles.groupedContainer}>
+                            {recientes.map((item, idx) => (
+                                <ExpenseItem
+                                    key={String(item.id)}
+                                    title={item.title || item.descripcion}
+                                    amount={item.amount ?? item.monto}
+                                    category={item.category || item.categoria}
+                                    createdAt={item.createdAt || item.fecha}
+                                    receiptUrl={item.receiptUrl}
+                                    hasPendingWrites={item.hasPendingWrites}
+                                    grouped
+                                    hideAmount={hideAmounts}
+                                    showDivider={idx < recientes.length - 1}
+                                    onPress={() =>
+                                        navigation.navigate('ExpenseDetail', { id: item.id })
+                                    }
+                                />
+                            ))}
+                        </View>
                     )}
                 </View>
             </ScrollView>
@@ -273,16 +354,10 @@ const createStyles = (
             color: colors.text,
             marginBottom: 3,
         },
-        subtitle: {
-            fontSize: 14,
-            color: colors.textMuted,
-        },
         heroCard: {
             width: '100%',
             backgroundColor: colors.hero,
             borderRadius: radii.xl,
-            borderWidth: 1,
-            borderColor: colors.heroBorder,
             paddingHorizontal: spacing.xl,
             paddingVertical: 24,
             marginBottom: spacing.md,
@@ -293,12 +368,6 @@ const createStyles = (
             justifyContent: 'space-between',
             alignItems: 'center',
             marginBottom: 8,
-        },
-        heroAccentDot: {
-            width: 11,
-            height: 11,
-            borderRadius: 6,
-            backgroundColor: colors.heroDot,
         },
         heroLabel: {
             fontSize: 13,
@@ -321,8 +390,6 @@ const createStyles = (
             flex: 1,
             backgroundColor: colors.card,
             borderRadius: radii.lg,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             padding: 16,
             justifyContent: 'space-between',
             minHeight: 90,
@@ -364,8 +431,6 @@ const createStyles = (
         breakdownCard: {
             backgroundColor: colors.card,
             borderRadius: radii.lg,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             padding: 18,
             marginBottom: spacing.xl,
             ...shadow,
@@ -438,6 +503,21 @@ const createStyles = (
             minWidth: 68,
             textAlign: 'right',
         },
+        expandButton: {
+            marginTop: 12,
+            paddingTop: 10,
+            borderTopWidth: 1,
+            borderTopColor: colors.divider,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 4,
+        },
+        expandButtonText: {
+            fontSize: 13,
+            fontWeight: '600',
+            color: colors.primary,
+        },
         recentSection: {
             flex: 1,
         },
@@ -461,38 +541,12 @@ const createStyles = (
         groupedContainer: {
             backgroundColor: colors.card,
             borderRadius: radii.lg,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             overflow: 'hidden',
             ...shadow,
-        },
-        glassButton: {
-            marginTop: 14,
-            minHeight: 48,
-            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(255, 255, 255, 0.58)',
-            borderWidth: 1,
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.92)',
-            borderRadius: radii.pill,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'center',
-            paddingHorizontal: spacing.lg,
-            gap: 6,
-            ...shadow,
-        },
-        glassButtonPressed: {
-            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(255, 255, 255, 0.82)',
-        },
-        glassButtonText: {
-            color: colors.text,
-            fontSize: 14,
-            fontWeight: '600',
         },
         emptyCard: {
             backgroundColor: colors.card,
             borderRadius: radii.lg,
-            borderWidth: 1,
-            borderColor: colors.borderSolid,
             paddingVertical: 28,
             paddingHorizontal: spacing.xl,
             alignItems: 'center',
