@@ -8,6 +8,7 @@ import { getCategoryTheme } from '../data/categories';
 import ExpenseItem from '../components/ExpenseItem';
 import AppBackground from '../components/AppBackground';
 import FloatingAddButton from '../components/FloatingAddButton';
+import BalboLogo from '../components/BalboLogo';
 
 export default function HomeScreen({ navigation }) {
     const insets = useSafeAreaInsets();
@@ -109,11 +110,17 @@ export default function HomeScreen({ navigation }) {
                 showsVerticalScrollIndicator={false}
             >
                 <View style={styles.header}>
-                    <Text style={styles.title}>Balbo Tracker</Text>
+                    <View style={styles.brandRow}>
+                        <BalboLogo size={32} showBackground />
+                        <Text style={styles.title}>Balbo Tracker</Text>
+                    </View>
                 </View>
 
-                {/* Tarjeta principal de Total acumulado en azul noche (#1E293B) */}
+                {/* Tarjeta principal de Total acumulado */}
                 <View style={styles.heroCard}>
+                    <View pointerEvents="none" style={styles.heroWatermark}>
+                        <BalboLogo size={140} showBackground={false} />
+                    </View>
                     <View style={styles.heroTopRow}>
                         <Text style={styles.heroLabel}>Total acumulado</Text>
                         <Pressable
@@ -346,10 +353,14 @@ const createStyles = (
         header: {
             marginBottom: spacing.lg,
         },
+        brandRow: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 11,
+        },
         title: {
             ...typography.h1,
             color: colors.text,
-            marginBottom: 3,
         },
         heroCard: {
             width: '100%',
@@ -358,7 +369,16 @@ const createStyles = (
             paddingHorizontal: spacing.xl,
             paddingVertical: 24,
             marginBottom: spacing.md,
+            overflow: 'hidden',
+            position: 'relative',
             ...heroShadow,
+        },
+        heroWatermark: {
+            position: 'absolute',
+            right: -10,
+            bottom: -22,
+            opacity: 0.14,
+            transform: [{ rotate: '-18deg' }],
         },
         heroTopRow: {
             flexDirection: 'row',

@@ -1,7 +1,7 @@
 /**
  * categories.js
- * Paleta limpia, fresca y con vida para diferenciar cada categoría de un vistazo
- * sobre fondos pastel muy claritos que armonizan con la paleta navy (#F3F5F8 / #1B2A4A).
+ * Paleta nítida, limpia y con buena saturación para diferenciar cada categoría de un vistazo.
+ * Fondo del ícono al 12% de opacidad en modo claro y 18% en modo oscuro.
  */
 
 export const CATEGORY_ICONS = [
@@ -24,19 +24,19 @@ export const CATEGORY_ICONS = [
 
 export const CATEGORY_PRESETS = [
     {
-        key: 'coral',
-        label: 'Coral suave',
-        color: '#F56A47',
-        lightBg: '#FFF1EC',
-        lightText: '#F56A47',
-        darkBg: 'rgba(245, 106, 71, 0.18)',
-        darkText: '#FB9274',
+        key: 'orange',
+        label: 'Naranja',
+        color: '#F97316',
+        lightBg: 'rgba(249, 115, 22, 0.12)',
+        lightText: '#F97316',
+        darkBg: 'rgba(249, 115, 22, 0.18)',
+        darkText: '#FB923C',
     },
     {
         key: 'emerald',
         label: 'Esmeralda',
         color: '#10B981',
-        lightBg: '#E6FAF2',
+        lightBg: 'rgba(16, 185, 129, 0.12)',
         lightText: '#10B981',
         darkBg: 'rgba(16, 185, 129, 0.18)',
         darkText: '#34D399',
@@ -44,79 +44,82 @@ export const CATEGORY_PRESETS = [
     {
         key: 'violet',
         label: 'Violeta',
-        color: '#8B5CF6',
-        lightBg: '#F3EEFF',
-        lightText: '#8B5CF6',
-        darkBg: 'rgba(139, 92, 246, 0.18)',
+        color: '#7C3AED',
+        lightBg: 'rgba(124, 58, 237, 0.12)',
+        lightText: '#7C3AED',
+        darkBg: 'rgba(124, 58, 237, 0.18)',
         darkText: '#A78BFA',
     },
     {
-        key: 'sky',
-        label: 'Celeste',
-        color: '#0EA5E9',
-        lightBg: '#E6F4FE',
-        lightText: '#0EA5E9',
-        darkBg: 'rgba(14, 165, 233, 0.18)',
-        darkText: '#38BDF8',
+        key: 'blue',
+        label: 'Azul',
+        color: '#2563EB',
+        lightBg: 'rgba(37, 99, 235, 0.12)',
+        lightText: '#2563EB',
+        darkBg: 'rgba(37, 99, 235, 0.18)',
+        darkText: '#60A5FA',
     },
     {
-        key: 'rose',
-        label: 'Rosa',
-        color: '#EC4899',
-        lightBg: '#FCEEF6',
-        lightText: '#EC4899',
-        darkBg: 'rgba(236, 72, 153, 0.18)',
-        darkText: '#F472B6',
+        key: 'crimson',
+        label: 'Frambuesa',
+        color: '#E11D48',
+        lightBg: 'rgba(225, 29, 72, 0.12)',
+        lightText: '#E11D48',
+        darkBg: 'rgba(225, 29, 72, 0.18)',
+        darkText: '#FB7185',
     },
     {
         key: 'indigo',
         label: 'Índigo',
-        color: '#6366F1',
-        lightBg: '#EEF2FF',
-        lightText: '#6366F1',
-        darkBg: 'rgba(99, 102, 241, 0.18)',
+        color: '#4F46E5',
+        lightBg: 'rgba(79, 70, 229, 0.12)',
+        lightText: '#4F46E5',
+        darkBg: 'rgba(79, 70, 229, 0.18)',
         darkText: '#818CF8',
     },
     {
         key: 'teal',
         label: 'Turquesa',
-        color: '#14B8A6',
-        lightBg: '#E6FAF8',
-        lightText: '#14B8A6',
-        darkBg: 'rgba(20, 184, 166, 0.18)',
+        color: '#0D9488',
+        lightBg: 'rgba(13, 148, 136, 0.12)',
+        lightText: '#0D9488',
+        darkBg: 'rgba(13, 148, 136, 0.18)',
         darkText: '#2DD4BF',
     },
     {
         key: 'slate',
-        label: 'Pizarra',
+        label: 'Gris azulado',
         color: '#64748B',
-        lightBg: '#EEF2F8',
+        lightBg: 'rgba(100, 116, 139, 0.12)',
         lightText: '#64748B',
-        darkBg: 'rgba(148, 163, 184, 0.18)',
+        darkBg: 'rgba(100, 116, 139, 0.18)',
         darkText: '#94A3B8',
     },
 ];
 
 // Compatibilidad con claves guardadas en versiones previas de AsyncStorage
 const LEGACY_PRESET_MAP = {
-    peach: 'coral',
-    butter: 'coral',
-    steel: 'sky',
+    coral: 'orange',
+    peach: 'orange',
+    butter: 'orange',
+    sky: 'blue',
+    steel: 'blue',
+    rose: 'crimson',
+    cream: 'crimson',
     sage: 'emerald',
     lavender: 'violet',
     burgundy: 'violet',
-    cream: 'rose',
     ochre: 'indigo',
     sand: 'slate',
     mist: 'slate',
 };
 
 const BASE_ID_DEFAULT_PRESET = {
-    alimentacion: 'coral',
+    alimentacion: 'orange',
     salud: 'emerald',
     entretenimiento: 'violet',
-    transporte: 'sky',
-    servicios: 'rose',
+    transporte: 'blue',
+    servicios: 'crimson',
     otros: 'slate',
 };
 
@@ -164,7 +167,7 @@ export const CATEGORIES = [
         id: 'alimentacion',
         name: 'Alimentación',
         icon: 'restaurant-outline',
-        presetKey: 'coral',
+        presetKey: 'orange',
     }),
     buildCategoryObject({
         id: 'salud',
@@ -176,13 +179,13 @@ export const CATEGORIES = [
         id: 'transporte',
         name: 'Transporte',
         icon: 'car-outline',
-        presetKey: 'sky',
+        presetKey: 'blue',
     }),
     buildCategoryObject({
         id: 'servicios',
         name: 'Servicios',
         icon: 'flash-outline',
-        presetKey: 'rose',
+        presetKey: 'crimson',
     }),
     buildCategoryObject({
         id: 'entretenimiento',
@@ -201,9 +204,9 @@ export const CATEGORIES = [
 const FALLBACK_CATEGORY = {
     icon: 'ellipsis-horizontal-circle-outline',
     color: '#64748B',
-    lightBg: '#EEF2F8',
+    lightBg: 'rgba(100, 116, 139, 0.12)',
     lightText: '#64748B',
-    darkBg: 'rgba(148, 163, 184, 0.18)',
+    darkBg: 'rgba(100, 116, 139, 0.18)',
     darkText: '#94A3B8',
 };
 
