@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View, Switch, ScrollView, Alert, Platform, Pressable } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
 import { useExpenses } from '../context/ExpensesContext';
@@ -8,11 +8,10 @@ import { isBiometricConfigured, authenticateWithBiometrics } from '../services/b
 import AppBackground from '../components/AppBackground';
 
 export default function SettingsScreen({ navigation }) {
-    const insets = useSafeAreaInsets();
     const { colors, spacing, radii, typography, shadow } = useTheme();
     const styles = useMemo(
-        () => createStyles(colors, spacing, radii, typography, shadow, insets.top),
-        [colors, spacing, radii, typography, shadow, insets.top]
+        () => createStyles(colors, spacing, radii, typography, shadow),
+        [colors, spacing, radii, typography, shadow]
     );
 
     const { settings, updateSettings, categories } = useExpenses();
@@ -68,11 +67,12 @@ export default function SettingsScreen({ navigation }) {
 
     return (
         <AppBackground>
-            <ScrollView
-                style={styles.screen}
-                contentContainerStyle={styles.container}
-                showsVerticalScrollIndicator={false}
-            >
+            <SafeAreaView edges={['top']} style={styles.screen}>
+                <ScrollView
+                    style={styles.screen}
+                    contentContainerStyle={styles.container}
+                    showsVerticalScrollIndicator={false}
+                >
                 <View style={styles.header}>
                     <Text style={styles.title}>Ajustes</Text>
                 </View>
@@ -173,12 +173,13 @@ export default function SettingsScreen({ navigation }) {
                         automáticamente en la nube.
                     </Text>
                 </View>
-            </ScrollView>
+                </ScrollView>
+            </SafeAreaView>
         </AppBackground>
     );
 }
 
-const createStyles = (colors, spacing, radii, typography, shadow, topInset) =>
+const createStyles = (colors, spacing, radii, typography, shadow) =>
     StyleSheet.create({
         screen: {
             flex: 1,
@@ -186,8 +187,8 @@ const createStyles = (colors, spacing, radii, typography, shadow, topInset) =>
         container: {
             flexGrow: 1,
             paddingHorizontal: spacing.xl,
-            paddingTop: Math.max(topInset + 16, 36),
-            paddingBottom: spacing.xxl,
+            paddingTop: 16,
+            paddingBottom: 124,
         },
         header: {
             marginBottom: spacing.xl,

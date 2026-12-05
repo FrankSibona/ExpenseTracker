@@ -23,6 +23,11 @@ import { extractReceiptData, isReceiptAiConfigured } from '../services/receiptAi
 import AppBackground from '../components/AppBackground';
 import CategoryFormModal from '../components/CategoryFormModal';
 import DatePickerModal from '../components/DatePickerModal';
+import {
+    formatLiveAmount,
+    parseFormattedAmount,
+    numberToFormattedInput,
+} from '../utils/amountFormat';
 
 function isSameDay(a, b) {
     return (
@@ -67,7 +72,9 @@ export default function NewExpenseModal({ navigation, route }) {
     } = useReceiptPicker();
 
     const [nombre, setNombre] = useState(editingExpense?.title ?? '');
-    const [monto, setMonto] = useState(editingExpense ? String(editingExpense.amount) : '');
+    const [monto, setMonto] = useState(
+        editingExpense ? numberToFormattedInput(editingExpense.amount) : ''
+    );
     const [categoria, setCategoria] = useState(
         editingExpense?.category || activeCategories[0]?.name || 'Alimentación'
     );
@@ -117,7 +124,7 @@ export default function NewExpenseModal({ navigation, route }) {
                 setMonto((prev) => {
                     if (overwriteExisting || !String(prev).trim()) {
                         fieldsUpdated++;
-                        return String(extracted.amount);
+                        return numberToFormattedInput(extracted.amount);
                     }
                     return prev;
                 });
@@ -220,8 +227,7 @@ export default function NewExpenseModal({ navigation, route }) {
 
     const handleGuardar = async () => {
         const nombreLimpio = nombre.trim();
-        const montoNormalizado = String(monto).replace(',', '.').trim();
-        const montoNumerico = parseFloat(montoNormalizado);
+        const montoNumerico = parseFormattedAmount(monto);
 
         if (!nombreLimpio) {
             Alert.alert('Campo requerido', 'Ingresá una descripción o comercio para el gasto.');
@@ -472,7 +478,7 @@ export default function NewExpenseModal({ navigation, route }) {
                                     placeholderTextColor={colors.placeholder}
                                     keyboardType="decimal-pad"
                                     value={monto}
-                                    onChangeText={setMonto}
+                                    onChangeText={(txt) => setMonto(formatLiveAmount(txt))}
                                     accessibilityLabel="Monto del gasto"
                                 />
                             </View>

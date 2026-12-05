@@ -1,22 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View, Pressable, ScrollView, TextInput } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View, Pressable, ScrollView, TextInput, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
 import ExpenseItem from '../components/ExpenseItem';
 import AppBackground from '../components/AppBackground';
-import FloatingAddButton from '../components/FloatingAddButton';
 import { useExpenses } from '../context/ExpensesContext';
 
 export default function ExpensesScreen({ navigation, route }) {
-    const insets = useSafeAreaInsets();
     const { colors, isDark, spacing, radii, typography, shadow } = useTheme();
     const styles = useMemo(
-        () => createStyles(colors, isDark, spacing, radii, typography, shadow, insets.top),
-        [colors, isDark, spacing, radii, typography, shadow, insets.top]
+        () => createStyles(colors, isDark, spacing, radii, typography, shadow),
+        [colors, isDark, spacing, radii, typography, shadow]
     );
 
-    const { expenses, categories } = useExpenses();
+    const { expenses, categories, removeExpense } = useExpenses();
     const [selectedCategory, setSelectedCategory] = useState('Todos');
     const [searchQuery, setSearchQuery] = useState('');
     const [seenOverLimit, setSeenOverLimit] = useState(() => new Set());
@@ -134,7 +132,8 @@ export default function ExpensesScreen({ navigation, route }) {
     const hasActiveFilter = selectedCategory !== 'Todos' || searchQuery.trim().length > 0;
 
     return (
-        <AppBackground style={styles.container}>
+        <AppBackground>
+            <SafeAreaView edges={['top']} style={styles.container}>
             <View style={styles.paddedHeaderArea}>
                 <View style={styles.headerRow}>
                     <View>
@@ -318,22 +317,40 @@ export default function ExpensesScreen({ navigation, route }) {
                                 onPress={() =>
                                     navigation.navigate('ExpenseDetail', { id: item.id })
                                 }
+                                onSwipeEdit={() =>
+                                    navigation.navigate('NewExpenseModal', {
+                                        expenseId: item.id,
+                                    })
+                                }
+                                onSwipeDelete={() =>
+                                    Alert.alert(
+                                        'Eliminar gasto',
+                                        `¿Querés eliminar "${item.title || item.descripcion || 'este gasto'}"?`,
+                                        [
+                                            { text: 'Cancelar', style: 'cancel' },
+                                            {
+                                                text: 'Eliminar',
+                                                style: 'destructive',
+                                                onPress: () => removeExpense(item.id),
+                                            },
+                                        ]
+                                    )
+                                }
                             />
                         ))}
                     </View>
                 </ScrollView>
             )}
-
-            <FloatingAddButton onPress={() => navigation.navigate('NewExpenseModal')} />
+            </SafeAreaView>
         </AppBackground>
     );
 }
 
-const createStyles = (colors, isDark, spacing, radii, typography, shadow, topInset) =>
+const createStyles = (colors, isDark, spacing, radii, typography, shadow) =>
     StyleSheet.create({
         container: {
             flex: 1,
-            paddingTop: Math.max(topInset + 16, 36),
+            paddingTop: 16,
         },
         paddedHeaderArea: {
             paddingHorizontal: spacing.xl,
@@ -406,7 +423,7 @@ const createStyles = (colors, isDark, spacing, radii, typography, shadow, topIns
         },
         listContainer: {
             paddingHorizontal: spacing.xl,
-            paddingBottom: 96,
+            paddingBottom: 124,
         },
         groupedContainer: {
             backgroundColor: colors.card,

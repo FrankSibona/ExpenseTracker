@@ -1,12 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View, Pressable, ScrollView, LayoutAnimation } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View, Pressable, ScrollView, LayoutAnimation, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
 import { useExpenses } from '../context/ExpensesContext';
 import AppBackground from '../components/AppBackground';
 import ExpenseItem from '../components/ExpenseItem';
-import FloatingAddButton from '../components/FloatingAddButton';
 
 function formatMonthTitle(year, monthIndex) {
     const d = new Date(year, monthIndex, 1);
@@ -15,14 +14,13 @@ function formatMonthTitle(year, monthIndex) {
 }
 
 export default function MonthsScreen({ navigation }) {
-    const insets = useSafeAreaInsets();
     const { colors, spacing, radii, typography, shadow } = useTheme();
     const styles = useMemo(
-        () => createStyles(colors, spacing, radii, typography, shadow, insets.top),
-        [colors, spacing, radii, typography, shadow, insets.top]
+        () => createStyles(colors, spacing, radii, typography, shadow),
+        [colors, spacing, radii, typography, shadow]
     );
 
-    const { expenses } = useExpenses();
+    const { expenses, removeExpense } = useExpenses();
     const listaGastos = expenses || [];
 
     const monthGroups = useMemo(() => {
@@ -74,11 +72,12 @@ export default function MonthsScreen({ navigation }) {
 
     return (
         <AppBackground>
-            <ScrollView
-                style={styles.screen}
-                contentContainerStyle={styles.container}
-                showsVerticalScrollIndicator={false}
-            >
+            <SafeAreaView edges={['top']} style={styles.screen}>
+                <ScrollView
+                    style={styles.screen}
+                    contentContainerStyle={styles.container}
+                    showsVerticalScrollIndicator={false}
+                >
                 <View style={styles.header}>
                     <Text style={styles.title}>Meses</Text>
                 </View>
@@ -160,6 +159,25 @@ export default function MonthsScreen({ navigation }) {
                                                             id: item.id,
                                                         })
                                                     }
+                                                    onSwipeEdit={() =>
+                                                        navigation.navigate('NewExpenseModal', {
+                                                            expenseId: item.id,
+                                                        })
+                                                    }
+                                                    onSwipeDelete={() =>
+                                                        Alert.alert(
+                                                            'Eliminar gasto',
+                                                            `¿Querés eliminar "${item.title || item.descripcion || 'este gasto'}"?`,
+                                                            [
+                                                                { text: 'Cancelar', style: 'cancel' },
+                                                                {
+                                                                    text: 'Eliminar',
+                                                                    style: 'destructive',
+                                                                    onPress: () => removeExpense(item.id),
+                                                                },
+                                                            ]
+                                                        )
+                                                    }
                                                 />
                                             ))}
                                         </View>
@@ -169,14 +187,13 @@ export default function MonthsScreen({ navigation }) {
                         })}
                     </View>
                 )}
-            </ScrollView>
-
-            <FloatingAddButton onPress={() => navigation.navigate('NewExpenseModal')} />
+                </ScrollView>
+            </SafeAreaView>
         </AppBackground>
     );
 }
 
-const createStyles = (colors, spacing, radii, typography, shadow, topInset) =>
+const createStyles = (colors, spacing, radii, typography, shadow) =>
     StyleSheet.create({
         screen: {
             flex: 1,
@@ -184,8 +201,8 @@ const createStyles = (colors, spacing, radii, typography, shadow, topInset) =>
         container: {
             flexGrow: 1,
             paddingHorizontal: spacing.xl,
-            paddingTop: Math.max(topInset + 16, 36),
-            paddingBottom: 96,
+            paddingTop: 16,
+            paddingBottom: 124,
         },
         header: {
             marginBottom: spacing.lg,

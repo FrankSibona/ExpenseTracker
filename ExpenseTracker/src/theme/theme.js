@@ -43,9 +43,9 @@ export const lightColors = {
     card: '#FFFFFF',
     surfaceAlt: '#EFECEF',
 
-    text: '#1F1B1D',
-    textSecondary: '#4A4447',
-    textMuted: '#6E6A6C',
+    text: '#2A111A',
+    textSecondary: '#4A363D',
+    textMuted: '#6E5D63',
     textFaint: '#9C9699',
     placeholder: '#9C9699',
 
@@ -53,18 +53,18 @@ export const lightColors = {
     borderStrong: '#D6D0D3',
     divider: '#F3F0F2',
 
-    // Bordó acento (#8A3B58) para links, switches activos e íconos de resumen/Ajustes
+    // links, switches activos e íconos
     primary: '#8A3B58',
     primarySoft: '#F5EBF0',
     onPrimary: '#FFFFFF',
 
-    // Bordó principal (#4A192C) para el botón flotante + y acciones principales
+    // botón flotante + y acciones principales
     darkAction: '#4A192C',
     darkActionPressed: '#381221',
 
-    // Pastilla del filtro activo en Gastos (#F5EBF0 con texto #4A192C)
-    filterActiveBg: '#F5EBF0',
-    filterActiveText: '#4A192C',
+    // filtro activo en Gastos
+    filterActiveBg: '#4A192C',
+    filterActiveText: '#FFFFFF',
 
     // Tarjeta de Total acumulado
     hero: '#4A192C',
@@ -102,11 +102,11 @@ export const darkColors = {
     primarySoft: 'rgba(212, 140, 165, 0.16)',
     onPrimary: '#FFFFFF',
 
-    darkAction: '#8A3B58',
-    darkActionPressed: '#6E2D45',
+    darkAction: '#3D1525',
+    darkActionPressed: '#2E0F1B',
 
-    filterActiveBg: 'rgba(212, 140, 165, 0.22)',
-    filterActiveText: '#F5EBF0',
+    filterActiveBg: '#8A3B58',
+    filterActiveText: '#FFFFFF',
 
     hero: '#3D1525',
     onHero: '#FFFFFF',

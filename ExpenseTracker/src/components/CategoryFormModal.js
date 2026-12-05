@@ -14,6 +14,11 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
 import { CATEGORY_ICONS, CATEGORY_PRESETS, getCategoryTheme } from '../data/categories';
+import {
+    formatLiveAmount,
+    parseFormattedAmount,
+    numberToFormattedInput,
+} from '../utils/amountFormat';
 
 export default function CategoryFormModal({
     visible,
@@ -38,7 +43,9 @@ export default function CategoryFormModal({
             setIcon(initialCategory?.icon || CATEGORY_ICONS[0]);
             setPresetKey(initialCategory?.presetKey || CATEGORY_PRESETS[0].key);
             setMonthlyLimit(
-                initialCategory?.monthlyLimit ? String(initialCategory.monthlyLimit) : ''
+                initialCategory?.monthlyLimit
+                    ? numberToFormattedInput(initialCategory.monthlyLimit)
+                    : ''
             );
         }
     }, [visible, initialCategory]);
@@ -49,9 +56,9 @@ export default function CategoryFormModal({
     }, [name, icon, presetKey, isDark]);
 
     const handleSave = () => {
-        const cleanLimit = monthlyLimit.replace(',', '.').trim();
-        const parsedLimit = cleanLimit ? Number(cleanLimit) : null;
-        if (cleanLimit && (Number.isNaN(parsedLimit) || parsedLimit <= 0)) {
+        const hasLimit = monthlyLimit.trim().length > 0;
+        const parsedLimit = hasLimit ? parseFormattedAmount(monthlyLimit) : null;
+        if (hasLimit && (Number.isNaN(parsedLimit) || parsedLimit <= 0)) {
             Alert.alert('Atención', 'Si cargás un límite mensual, debe ser mayor a 0.');
             return;
         }
@@ -141,7 +148,7 @@ export default function CategoryFormModal({
                                 placeholderTextColor={colors.placeholder}
                                 keyboardType="decimal-pad"
                                 value={monthlyLimit}
-                                onChangeText={setMonthlyLimit}
+                                onChangeText={(txt) => setMonthlyLimit(formatLiveAmount(txt))}
                                 maxLength={12}
                             />
                         </View>

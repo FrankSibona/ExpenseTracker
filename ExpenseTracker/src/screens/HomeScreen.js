@@ -1,17 +1,15 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View, Pressable, ScrollView } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StyleSheet, Text, View, Pressable, ScrollView, Alert } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
 import { useExpenses } from '../context/ExpensesContext';
 import { getCategoryTheme } from '../data/categories';
 import ExpenseItem from '../components/ExpenseItem';
 import AppBackground from '../components/AppBackground';
-import FloatingAddButton from '../components/FloatingAddButton';
 import BalboLogo from '../components/BalboLogo';
 
 export default function HomeScreen({ navigation }) {
-    const insets = useSafeAreaInsets();
     const { colors, isDark, spacing, radii, typography, shadow, heroShadow } = useTheme();
     const styles = useMemo(
         () =>
@@ -22,13 +20,12 @@ export default function HomeScreen({ navigation }) {
                 radii,
                 typography,
                 shadow,
-                heroShadow,
-                insets.top
+                heroShadow
             ),
-        [colors, isDark, spacing, radii, typography, shadow, heroShadow, insets.top]
+        [colors, isDark, spacing, radii, typography, shadow, heroShadow]
     );
 
-    const { expenses, categories } = useExpenses();
+    const { expenses, categories, removeExpense } = useExpenses();
     const [showAllCategories, setShowAllCategories] = useState(false);
     const [hideAmounts, setHideAmounts] = useState(false);
     const listaGastos = expenses || [];
@@ -104,11 +101,12 @@ export default function HomeScreen({ navigation }) {
 
     return (
         <AppBackground>
-            <ScrollView
-                style={styles.screen}
-                contentContainerStyle={styles.container}
-                showsVerticalScrollIndicator={false}
-            >
+            <SafeAreaView edges={['top']} style={styles.screen}>
+                <ScrollView
+                    style={styles.screen}
+                    contentContainerStyle={styles.container}
+                    showsVerticalScrollIndicator={false}
+                >
                 <View style={styles.header}>
                     <View style={styles.brandRow}>
                         <BalboLogo size={32} showBackground />
@@ -318,14 +316,32 @@ export default function HomeScreen({ navigation }) {
                                     onPress={() =>
                                         navigation.navigate('ExpenseDetail', { id: item.id })
                                     }
+                                    onSwipeEdit={() =>
+                                        navigation.navigate('NewExpenseModal', {
+                                            expenseId: item.id,
+                                        })
+                                    }
+                                    onSwipeDelete={() =>
+                                        Alert.alert(
+                                            'Eliminar gasto',
+                                            `¿Querés eliminar "${item.title || item.descripcion || 'este gasto'}"?`,
+                                            [
+                                                { text: 'Cancelar', style: 'cancel' },
+                                                {
+                                                    text: 'Eliminar',
+                                                    style: 'destructive',
+                                                    onPress: () => removeExpense(item.id),
+                                                },
+                                            ]
+                                        )
+                                    }
                                 />
                             ))}
                         </View>
                     )}
                 </View>
-            </ScrollView>
-
-            <FloatingAddButton onPress={() => navigation.navigate('NewExpenseModal')} />
+                </ScrollView>
+            </SafeAreaView>
         </AppBackground>
     );
 }
@@ -337,8 +353,7 @@ const createStyles = (
     radii,
     typography,
     shadow,
-    heroShadow,
-    topInset
+    heroShadow
 ) =>
     StyleSheet.create({
         screen: {
@@ -347,8 +362,8 @@ const createStyles = (
         container: {
             flexGrow: 1,
             paddingHorizontal: spacing.xl,
-            paddingTop: Math.max(topInset + 16, 36),
-            paddingBottom: 96,
+            paddingTop: 16,
+            paddingBottom: 124,
         },
         header: {
             marginBottom: spacing.lg,
@@ -375,9 +390,9 @@ const createStyles = (
         },
         heroWatermark: {
             position: 'absolute',
-            right: -10,
-            bottom: -22,
-            opacity: 0.14,
+            right: 3,
+            bottom: -30,
+            opacity: 0.10,
             transform: [{ rotate: '-18deg' }],
         },
         heroTopRow: {
