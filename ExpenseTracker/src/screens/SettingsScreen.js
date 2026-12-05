@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View, Switch, ScrollView, Alert, Platform, Pressable } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as LocalAuthentication from 'expo-local-authentication';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
 import { useExpenses } from '../context/ExpensesContext';
+import { isBiometricConfigured, authenticateWithBiometrics } from '../services/biometrics';
 import AppBackground from '../components/AppBackground';
 
 export default function SettingsScreen({ navigation }) {
@@ -42,8 +42,8 @@ export default function SettingsScreen({ navigation }) {
 
         setIsCheckingBiometrics(true);
         try {
-            const securityLevel = await LocalAuthentication.getEnrolledLevelAsync();
-            if (securityLevel === LocalAuthentication.SecurityLevel.NONE) {
+            const configured = await isBiometricConfigured();
+            if (!configured) {
                 Alert.alert(
                     'Seguridad no configurada',
                     'Tu dispositivo no tiene huella, rostro ni PIN configurado. Configuralo en los ajustes del teléfono para activar el bloqueo.'
@@ -51,11 +51,9 @@ export default function SettingsScreen({ navigation }) {
                 return;
             }
 
-            const result = await LocalAuthentication.authenticateAsync({
-                promptMessage: 'Confirmá tu identidad para activar el bloqueo',
-                cancelLabel: 'Cancelar',
-                fallbackLabel: 'Usar código',
-            });
+            const result = await authenticateWithBiometrics(
+                'Confirmá tu identidad para activar el bloqueo'
+            );
 
             if (result.success) {
                 updateSettings((prev) => ({ ...prev, biometricLock: true }));

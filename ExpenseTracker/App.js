@@ -2,13 +2,13 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { View, ActivityIndicator, StyleSheet, Appearance, AppState, Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import * as LocalAuthentication from 'expo-local-authentication';
 import { ExpensesProvider, useExpenses } from './src/context/ExpensesContext';
 import { useTheme } from './src/theme/theme';
 import StackNavigator from './src/navigation/StackNavigator';
 import BiometricLockScreen from './src/components/BiometricLockScreen';
 import ToastBanner from './src/components/ToastBanner';
 import { isSystemPickerActive } from './src/hooks/useReceiptPicker';
+import { authenticateWithBiometrics } from './src/services/biometrics';
 
 function MainApp() {
     const { isLoaded, settings, toastMessage } = useExpenses();
@@ -35,11 +35,7 @@ function MainApp() {
         setAuthError('');
 
         try {
-            const result = await LocalAuthentication.authenticateAsync({
-                promptMessage: 'Desbloqueá ExpenseTracker',
-                cancelLabel: 'Cancelar',
-                fallbackLabel: 'Usar código',
-            });
+            const result = await authenticateWithBiometrics('Desbloqueá Balbo Tracker');
 
             if (result.success) {
                 setIsLocked(false);

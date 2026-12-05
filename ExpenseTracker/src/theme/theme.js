@@ -38,12 +38,6 @@ export const typography = {
 
 export const flatSurface = {};
 
-/**
- * Paleta bordó editorial nítida:
- * - Modo claro: fondo neutro #F7F6F7, tarjetas #FFFFFF, bordó profundo #4A192C,
- *   bordó acento #8A3B58, acento suave #F5EBF0, textos #1F1B1D / #6E6A6C.
- * - Modo oscuro: fondo #141012, tarjetas #211A1E, tarjeta de saldo #3D1525, acentos #D48CA5.
- */
 export const lightColors = {
     background: '#F7F6F7',
     card: '#FFFFFF',
