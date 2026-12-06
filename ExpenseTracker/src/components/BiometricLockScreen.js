@@ -5,10 +5,10 @@ import { useTheme } from '../theme/theme';
 import AppBackground from './AppBackground';
 
 export default function BiometricLockScreen({ onUnlock, isAuthenticating, errorMessage }) {
-    const { colors, radii, spacing, shadow } = useTheme();
+    const { colors, radii, spacing } = useTheme();
     const styles = useMemo(
-        () => createStyles(colors, radii, spacing, shadow),
-        [colors, radii, spacing, shadow]
+        () => createStyles(colors, radii, spacing),
+        [colors, radii, spacing]
     );
 
     return (
@@ -55,7 +55,7 @@ export default function BiometricLockScreen({ onUnlock, isAuthenticating, errorM
     );
 }
 
-const createStyles = (colors, radii, spacing, shadow) =>
+const createStyles = (colors, radii, spacing) =>
     StyleSheet.create({
         container: {
             flex: 1,
@@ -69,7 +69,6 @@ const createStyles = (colors, radii, spacing, shadow) =>
             borderRadius: radii.xl,
             padding: 28,
             alignItems: 'center',
-            ...shadow,
         },
         iconBadge: {
             width: 68,
@@ -122,7 +121,6 @@ const createStyles = (colors, radii, spacing, shadow) =>
             alignItems: 'center',
             justifyContent: 'center',
             gap: 8,
-            ...shadow,
         },
         unlockButtonPressed: {
             backgroundColor: colors.darkActionPressed,

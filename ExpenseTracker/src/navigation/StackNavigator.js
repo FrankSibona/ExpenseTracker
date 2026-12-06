@@ -45,11 +45,7 @@ export default function StackNavigator() {
                 <Stack.Screen
                     name="MainTabs"
                     component={TabNavigator}
-                    options={{
-                        headerShown: false,
-                        title: 'Volver',
-                        headerBackTitle: 'Volver',
-                    }}
+                    options={{ headerShown: false }}
                 />
                 <Stack.Screen
                     name="ExpenseDetail"

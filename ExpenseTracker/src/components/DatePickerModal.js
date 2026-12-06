@@ -2,20 +2,13 @@ import React, { useMemo, useState, useEffect } from 'react';
 import { Modal, View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
+import { isSameDay } from '../utils/expenseHelpers';
 
 const WEEKDAYS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
 
-function isSameDay(a, b) {
-    return (
-        a.getFullYear() === b.getFullYear() &&
-        a.getMonth() === b.getMonth() &&
-        a.getDate() === b.getDate()
-    );
-}
-
 export default function DatePickerModal({ visible, value, onSelect, onClose }) {
-    const { colors, radii, shadow } = useTheme();
-    const styles = useMemo(() => createStyles(colors, radii, shadow), [colors, radii, shadow]);
+    const { colors, radii } = useTheme();
+    const styles = useMemo(() => createStyles(colors, radii), [colors, radii]);
 
     const today = useMemo(() => {
         const t = new Date();
@@ -189,7 +182,7 @@ export default function DatePickerModal({ visible, value, onSelect, onClose }) {
     );
 }
 
-const createStyles = (colors, radii, shadow) =>
+const createStyles = (colors, radii) =>
     StyleSheet.create({
         backdrop: {
             flex: 1,
@@ -201,7 +194,6 @@ const createStyles = (colors, radii, shadow) =>
             backgroundColor: colors.card,
             borderRadius: radii.xl,
             padding: 20,
-            ...shadow,
         },
         headerRow: {
             flexDirection: 'row',

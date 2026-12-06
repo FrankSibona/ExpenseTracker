@@ -6,7 +6,7 @@ import { useTheme } from '../theme/theme';
 
 export default function ToastBanner({ message }) {
     const insets = useSafeAreaInsets();
-    const { colors, radii, heroShadow } = useTheme();
+    const { colors, radii } = useTheme();
     const opacity = useRef(new Animated.Value(0)).current;
     const translateY = useRef(new Animated.Value(-16)).current;
 
@@ -56,7 +56,6 @@ export default function ToastBanner({ message }) {
                     {
                         backgroundColor: isWarning ? colors.danger : colors.hero,
                         borderRadius: radii.pill,
-                        ...heroShadow,
                     },
                 ]}
             >

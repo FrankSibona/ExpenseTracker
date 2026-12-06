@@ -1,17 +1,23 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View, Pressable, ScrollView, TextInput, Alert } from 'react-native';
+import { StyleSheet, Text, View, Pressable, ScrollView, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
 import ExpenseItem from '../components/ExpenseItem';
 import AppBackground from '../components/AppBackground';
 import { useExpenses } from '../context/ExpensesContext';
+import { formatCurrency } from '../utils/amountFormat';
+import {
+    confirmDeleteExpense,
+    filterExpensesByMonth,
+    getCategoryMonthlyTotals,
+} from '../utils/expenseHelpers';
 
 export default function ExpensesScreen({ navigation, route }) {
-    const { colors, isDark, spacing, radii, typography, shadow } = useTheme();
+    const { colors, spacing, radii, typography } = useTheme();
     const styles = useMemo(
-        () => createStyles(colors, isDark, spacing, radii, typography, shadow),
-        [colors, isDark, spacing, radii, typography, shadow]
+        () => createStyles(colors, spacing, radii, typography),
+        [colors, spacing, radii, typography]
     );
 
     const { expenses, categories, removeExpense } = useExpenses();
@@ -46,22 +52,14 @@ export default function ExpensesScreen({ navigation, route }) {
 
     const currentMonthExpenses = useMemo(() => {
         const now = new Date();
-        const currentMonth = now.getMonth();
-        const currentYear = now.getFullYear();
-
-        return listaGastos.filter((item) => {
-            const dateStr = item.createdAt || item.fecha;
-            if (!dateStr) return false;
-            const d = new Date(dateStr);
-            return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-        });
+        return filterExpensesByMonth(listaGastos, now.getMonth(), now.getFullYear());
     }, [listaGastos]);
 
     const filteredExpenses = useMemo(() => {
         const cleanQuery = searchQuery.trim().toLowerCase();
 
         return currentMonthExpenses.filter((item) => {
-            const cat = item.category || item.categoria || '';
+            const cat = item.category || '';
             const matchesCategory =
                 selectedCategory === 'Todos' ||
                 cat === selectedCategory ||
@@ -70,8 +68,8 @@ export default function ExpensesScreen({ navigation, route }) {
             if (!matchesCategory) return false;
             if (!cleanQuery) return true;
 
-            const title = String(item.title || item.descripcion || '').toLowerCase();
-            const notes = String(item.notes || item.notas || '').toLowerCase();
+            const title = String(item.title || '').toLowerCase();
+            const notes = String(item.notes || '').toLowerCase();
             return (
                 title.includes(cleanQuery) ||
                 notes.includes(cleanQuery) ||
@@ -81,11 +79,7 @@ export default function ExpensesScreen({ navigation, route }) {
     }, [currentMonthExpenses, selectedCategory, searchQuery]);
 
     const totalMostrado = useMemo(
-        () =>
-            filteredExpenses.reduce(
-                (acc, curr) => acc + Number(curr.amount ?? curr.monto ?? 0),
-                0
-            ),
+        () => filteredExpenses.reduce((acc, curr) => acc + Number(curr.amount ?? 0), 0),
         [filteredExpenses]
     );
 
@@ -95,11 +89,12 @@ export default function ExpensesScreen({ navigation, route }) {
     );
 
     const { overLimitCategories, selectedCategoryLimitInfo } = useMemo(() => {
-        const monthSums = {};
-        for (const item of currentMonthExpenses) {
-            const cat = item.category || item.categoria || '';
-            monthSums[cat] = (monthSums[cat] || 0) + Number(item.amount ?? item.monto ?? 0);
-        }
+        const now = new Date();
+        const monthSums = getCategoryMonthlyTotals(
+            currentMonthExpenses,
+            now.getMonth(),
+            now.getFullYear()
+        );
 
         const overSet = new Set();
         for (const cat of categories || []) {
@@ -290,10 +285,8 @@ export default function ExpensesScreen({ navigation, route }) {
                                         selectedCategoryLimitInfo.exceeded && styles.limitHintExceeded,
                                     ]}
                                 >
-                                    Límite: $
-                                    {selectedCategoryLimitInfo.limit.toLocaleString('es-AR')}/mes ·
-                                    Este mes: $
-                                    {selectedCategoryLimitInfo.spentThisMonth.toLocaleString('es-AR')}
+                                    Límite: {formatCurrency(selectedCategoryLimitInfo.limit)}/mes ·
+                                    Este mes: {formatCurrency(selectedCategoryLimitInfo.spentThisMonth)}
                                 </Text>
                             ) : null}
                         </View>
@@ -303,7 +296,7 @@ export default function ExpensesScreen({ navigation, route }) {
                             adjustsFontSizeToFit
                             minimumFontScale={0.65}
                         >
-                            ${totalMostrado.toLocaleString('es-AR')}
+                            {formatCurrency(totalMostrado)}
                         </Text>
                     </View>
 
@@ -311,10 +304,10 @@ export default function ExpensesScreen({ navigation, route }) {
                         {filteredExpenses.map((item, idx) => (
                             <ExpenseItem
                                 key={String(item.id)}
-                                title={item.title || item.descripcion}
-                                amount={item.amount ?? item.monto}
-                                category={item.category || item.categoria}
-                                createdAt={item.createdAt || item.fecha}
+                                title={item.title}
+                                amount={item.amount}
+                                category={item.category}
+                                createdAt={item.createdAt}
                                 receiptUrl={item.receiptUrl}
                                 hasPendingWrites={item.hasPendingWrites}
                                 grouped
@@ -328,17 +321,8 @@ export default function ExpensesScreen({ navigation, route }) {
                                     })
                                 }
                                 onSwipeDelete={() =>
-                                    Alert.alert(
-                                        'Eliminar gasto',
-                                        `¿Querés eliminar "${item.title || item.descripcion || 'este gasto'}"?`,
-                                        [
-                                            { text: 'Cancelar', style: 'cancel' },
-                                            {
-                                                text: 'Eliminar',
-                                                style: 'destructive',
-                                                onPress: () => removeExpense(item.id),
-                                            },
-                                        ]
+                                    confirmDeleteExpense(item.title, () =>
+                                        removeExpense(item.id)
                                     )
                                 }
                             />
@@ -351,7 +335,7 @@ export default function ExpensesScreen({ navigation, route }) {
     );
 }
 
-const createStyles = (colors, isDark, spacing, radii, typography, shadow) =>
+const createStyles = (colors, spacing, radii, typography) =>
     StyleSheet.create({
         container: {
             flex: 1,
@@ -380,7 +364,6 @@ const createStyles = (colors, isDark, spacing, radii, typography, shadow) =>
             minHeight: 44,
             marginBottom: 12,
             gap: 8,
-            ...shadow,
         },
         searchInput: {
             flex: 1,
@@ -434,7 +417,6 @@ const createStyles = (colors, isDark, spacing, radii, typography, shadow) =>
             backgroundColor: colors.card,
             borderRadius: radii.lg,
             overflow: 'hidden',
-            ...shadow,
         },
         emptyContainer: {
             flex: 1,
@@ -473,7 +455,6 @@ const createStyles = (colors, isDark, spacing, radii, typography, shadow) =>
             backgroundColor: colors.card,
             alignItems: 'center',
             justifyContent: 'center',
-            ...shadow,
         },
         resetFilterText: {
             fontSize: 14,
@@ -489,7 +470,6 @@ const createStyles = (colors, isDark, spacing, radii, typography, shadow) =>
             flexDirection: 'row',
             justifyContent: 'space-between',
             alignItems: 'center',
-            ...shadow,
         },
         totalInfo: {
             flex: 1,

@@ -26,10 +26,10 @@ export default function CategoryFormModal({
     onClose,
     onSubmit,
 }) {
-    const { colors, isDark, radii, spacing, shadow } = useTheme();
+    const { colors, isDark, radii, spacing } = useTheme();
     const styles = useMemo(
-        () => createStyles(colors, radii, spacing, shadow),
-        [colors, radii, spacing, shadow]
+        () => createStyles(colors, radii, spacing),
+        [colors, radii, spacing]
     );
 
     const [name, setName] = useState('');
@@ -235,7 +235,7 @@ export default function CategoryFormModal({
     );
 }
 
-const createStyles = (colors, radii, spacing, shadow) =>
+const createStyles = (colors, radii, spacing) =>
     StyleSheet.create({
         backdrop: {
             flex: 1,
@@ -248,7 +248,6 @@ const createStyles = (colors, radii, spacing, shadow) =>
             borderRadius: radii.xl,
             padding: 22,
             maxHeight: '86%',
-            ...shadow,
         },
         headerRow: {
             flexDirection: 'row',

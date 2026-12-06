@@ -18,10 +18,12 @@ import { useExpenses } from '../context/ExpensesContext';
 import { getCategoryTheme } from '../data/categories';
 import { getReceiptDetailUrl } from '../services/cloudinary';
 import AppBackground from '../components/AppBackground';
+import { formatCurrency } from '../utils/amountFormat';
+import { confirmDeleteExpense } from '../utils/expenseHelpers';
 
 function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
     const { colors, radii } = useTheme();
-    const styles = useMemo(() => createStyles(colors, radii, {}), [colors, radii]);
+    const styles = useMemo(() => createStyles(colors, radii), [colors, radii]);
     const { width: screenWidth, height: screenHeight } = useWindowDimensions();
     const dimensionsRef = useRef({ width: screenWidth, height: screenHeight });
     dimensionsRef.current = { width: screenWidth, height: screenHeight };
@@ -225,8 +227,8 @@ function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
 }
 
 export default function ExpenseDetailScreen({ route, navigation }) {
-    const { colors, isDark, radii, shadow } = useTheme();
-    const styles = useMemo(() => createStyles(colors, radii, shadow), [colors, radii, shadow]);
+    const { colors, isDark, radii } = useTheme();
+    const styles = useMemo(() => createStyles(colors, radii), [colors, radii]);
     const { id } = route?.params || {};
     const { expenses, removeExpense, categories } = useExpenses();
     const [isImageModalVisible, setIsImageModalVisible] = useState(false);
@@ -236,22 +238,15 @@ export default function ExpenseDetailScreen({ route, navigation }) {
     const handleDelete = () => {
         if (!expense) return;
 
-        Alert.alert(
-            'Eliminar gasto',
-            '¿Seguro que querés eliminar este registro? Esta acción no se puede deshacer.',
-            [
-                { text: 'Cancelar', style: 'cancel' },
-                {
-                    text: 'Eliminar',
-                    style: 'destructive',
-                    onPress: () => {
-                        removeExpense(expense.id);
-                        if (navigation && navigation.goBack) {
-                            navigation.goBack();
-                        }
-                    },
-                },
-            ]
+        confirmDeleteExpense(
+            expense.title,
+            () => {
+                removeExpense(expense.id);
+                if (navigation && navigation.goBack) {
+                    navigation.goBack();
+                }
+            },
+            '¿Seguro que querés eliminar este registro? Esta acción no se puede deshacer.'
         );
     };
 
@@ -273,11 +268,11 @@ export default function ExpenseDetailScreen({ route, navigation }) {
         );
     }
 
-    const title = expense.title || expense.descripcion;
-    const amount = Number(expense.amount ?? expense.monto ?? 0);
-    const category = expense.category || expense.categoria || 'Alimentación';
-    const notes = expense.notes ?? expense.notas;
-    const createdAt = expense.createdAt || expense.fecha;
+    const title = expense.title;
+    const amount = Number(expense.amount ?? 0);
+    const category = expense.category || 'Alimentación';
+    const notes = expense.notes;
+    const createdAt = expense.createdAt;
     const detailReceiptUrl = getReceiptDetailUrl(expense.receiptUrl);
     const categoryTheme = getCategoryTheme(category, isDark, categories);
 
@@ -303,7 +298,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
                         adjustsFontSizeToFit
                         minimumFontScale={0.65}
                     >
-                        ${amount.toLocaleString('es-AR')}
+                        {formatCurrency(amount)}
                     </Text>
 
                     <View style={styles.divider} />
@@ -416,7 +411,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
     );
 }
 
-const createStyles = (colors, radii, shadow) =>
+const createStyles = (colors, radii) =>
     StyleSheet.create({
         screen: {
             flex: 1,
@@ -432,7 +427,6 @@ const createStyles = (colors, radii, shadow) =>
             borderRadius: radii.xl,
             padding: 24,
             alignItems: 'center',
-            ...shadow,
         },
         categoryPill: {
             flexDirection: 'row',
@@ -542,7 +536,6 @@ const createStyles = (colors, radii, shadow) =>
             gap: 8,
             backgroundColor: colors.darkAction,
             borderRadius: radii.pill,
-            ...shadow,
         },
         editButtonPressed: {
             backgroundColor: colors.darkActionPressed,

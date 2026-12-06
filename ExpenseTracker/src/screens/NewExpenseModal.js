@@ -27,22 +27,16 @@ import {
     formatLiveAmount,
     parseFormattedAmount,
     numberToFormattedInput,
+    formatCurrency,
 } from '../utils/amountFormat';
-
-function isSameDay(a, b) {
-    return (
-        a.getFullYear() === b.getFullYear() &&
-        a.getMonth() === b.getMonth() &&
-        a.getDate() === b.getDate()
-    );
-}
+import { isSameDay } from '../utils/expenseHelpers';
 
 export default function NewExpenseModal({ navigation, route }) {
     const insets = useSafeAreaInsets();
-    const { colors, isDark, spacing, radii, shadow } = useTheme();
+    const { colors, isDark, spacing, radii } = useTheme();
     const styles = useMemo(
-        () => createStyles(colors, spacing, radii, shadow, insets.bottom),
-        [colors, spacing, radii, shadow, insets.bottom]
+        () => createStyles(colors, spacing, radii, insets.bottom),
+        [colors, spacing, radii, insets.bottom]
     );
 
     const {
@@ -194,7 +188,7 @@ export default function NewExpenseModal({ navigation, route }) {
 
         if (limitWarning) {
             showToast(
-                `Límite superado en ${limitWarning.categoryName}: $${limitWarning.monthlyTotal.toLocaleString('es-AR')} / $${limitWarning.limit.toLocaleString('es-AR')}`,
+                `Límite superado en ${limitWarning.categoryName}: ${formatCurrency(limitWarning.monthlyTotal)} / ${formatCurrency(limitWarning.limit)}`,
                 'warning',
                 4500
             );
@@ -719,7 +713,7 @@ export default function NewExpenseModal({ navigation, route }) {
     );
 }
 
-const createStyles = (colors, spacing, radii, shadow, bottomInset) =>
+const createStyles = (colors, spacing, radii, bottomInset) =>
     StyleSheet.create({
         keyboardContainer: {
             flex: 1,
@@ -735,7 +729,6 @@ const createStyles = (colors, spacing, radii, shadow, bottomInset) =>
             backgroundColor: colors.card,
             borderRadius: radii.lg,
             padding: 18,
-            ...shadow,
         },
         fieldGroup: {
             marginBottom: 18,
@@ -953,7 +946,6 @@ const createStyles = (colors, spacing, radii, shadow, bottomInset) =>
             alignItems: 'center',
             justifyContent: 'center',
             gap: 8,
-            ...shadow,
         },
         primaryButtonPressed: {
             backgroundColor: colors.darkActionPressed,

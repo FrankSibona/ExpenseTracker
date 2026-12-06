@@ -8,10 +8,10 @@ import { isBiometricConfigured, authenticateWithBiometrics } from '../services/b
 import AppBackground from '../components/AppBackground';
 
 export default function SettingsScreen({ navigation }) {
-    const { colors, spacing, radii, typography, shadow } = useTheme();
+    const { colors, spacing, radii, typography } = useTheme();
     const styles = useMemo(
-        () => createStyles(colors, spacing, radii, typography, shadow),
-        [colors, spacing, radii, typography, shadow]
+        () => createStyles(colors, spacing, radii, typography),
+        [colors, spacing, radii, typography]
     );
 
     const { settings, updateSettings, categories } = useExpenses();
@@ -164,7 +164,7 @@ export default function SettingsScreen({ navigation }) {
     );
 }
 
-const createStyles = (colors, spacing, radii, typography, shadow) =>
+const createStyles = (colors, spacing, radii, typography) =>
     StyleSheet.create({
         screen: {
             flex: 1,
@@ -197,7 +197,6 @@ const createStyles = (colors, spacing, radii, typography, shadow) =>
             paddingHorizontal: 16,
             paddingVertical: 4,
             marginBottom: 22,
-            ...shadow,
         },
         settingRow: {
             flexDirection: 'row',
@@ -240,7 +239,6 @@ const createStyles = (colors, spacing, radii, typography, shadow) =>
             backgroundColor: colors.card,
             borderRadius: radii.lg,
             padding: 16,
-            ...shadow,
         },
         infoDescription: {
             flex: 1,

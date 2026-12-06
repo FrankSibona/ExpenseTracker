@@ -38,3 +38,8 @@ export function numberToFormattedInput(value) {
     const fixed = Number.isInteger(num) ? String(num) : num.toFixed(2).replace(/\.?0+$/, '');
     return formatLiveAmount(fixed.replace('.', ','));
 }
+
+export function formatCurrency(amount, hideAmount = false, mask = '$ ••••') {
+    if (hideAmount) return mask;
+    return `$${Number(amount || 0).toLocaleString('es-AR')}`;
+}

@@ -1,11 +1,13 @@
 import React, { useMemo, useState } from 'react';
-import { StyleSheet, Text, View, Pressable, ScrollView, LayoutAnimation, Alert } from 'react-native';
+import { StyleSheet, Text, View, Pressable, ScrollView, LayoutAnimation } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
 import { useExpenses } from '../context/ExpensesContext';
 import AppBackground from '../components/AppBackground';
 import ExpenseItem from '../components/ExpenseItem';
+import { formatCurrency } from '../utils/amountFormat';
+import { confirmDeleteExpense } from '../utils/expenseHelpers';
 
 function formatMonthTitle(year, monthIndex) {
     const d = new Date(year, monthIndex, 1);
@@ -14,10 +16,10 @@ function formatMonthTitle(year, monthIndex) {
 }
 
 export default function MonthsScreen({ navigation }) {
-    const { colors, spacing, radii, typography, shadow } = useTheme();
+    const { colors, spacing, radii, typography } = useTheme();
     const styles = useMemo(
-        () => createStyles(colors, spacing, radii, typography, shadow),
-        [colors, spacing, radii, typography, shadow]
+        () => createStyles(colors, spacing, radii, typography),
+        [colors, spacing, radii, typography]
     );
 
     const { expenses, removeExpense } = useExpenses();
@@ -27,8 +29,7 @@ export default function MonthsScreen({ navigation }) {
         const groupsMap = new Map();
 
         for (const item of listaGastos) {
-            const dateStr = item.createdAt || item.fecha;
-            const d = dateStr ? new Date(dateStr) : new Date();
+            const d = item.createdAt ? new Date(item.createdAt) : new Date();
             const safeDate = Number.isNaN(d.getTime()) ? new Date() : d;
 
             const year = safeDate.getFullYear();
@@ -47,7 +48,7 @@ export default function MonthsScreen({ navigation }) {
             }
 
             const group = groupsMap.get(key);
-            group.total += Number(item.amount ?? item.monto ?? 0);
+            group.total += Number(item.amount ?? 0);
             group.items.push(item);
         }
 
@@ -129,7 +130,7 @@ export default function MonthsScreen({ navigation }) {
 
                                         <View style={styles.monthRight}>
                                             <Text style={styles.monthTotal}>
-                                                ${group.total.toLocaleString('es-AR')}
+                                                {formatCurrency(group.total)}
                                             </Text>
                                             <Ionicons
                                                 name={
@@ -146,10 +147,10 @@ export default function MonthsScreen({ navigation }) {
                                             {group.items.map((item, idx) => (
                                                 <ExpenseItem
                                                     key={String(item.id)}
-                                                    title={item.title || item.descripcion}
-                                                    amount={item.amount ?? item.monto}
-                                                    category={item.category || item.categoria}
-                                                    createdAt={item.createdAt || item.fecha}
+                                                    title={item.title}
+                                                    amount={item.amount}
+                                                    category={item.category}
+                                                    createdAt={item.createdAt}
                                                     receiptUrl={item.receiptUrl}
                                                     hasPendingWrites={item.hasPendingWrites}
                                                     grouped
@@ -165,17 +166,8 @@ export default function MonthsScreen({ navigation }) {
                                                         })
                                                     }
                                                     onSwipeDelete={() =>
-                                                        Alert.alert(
-                                                            'Eliminar gasto',
-                                                            `¿Querés eliminar "${item.title || item.descripcion || 'este gasto'}"?`,
-                                                            [
-                                                                { text: 'Cancelar', style: 'cancel' },
-                                                                {
-                                                                    text: 'Eliminar',
-                                                                    style: 'destructive',
-                                                                    onPress: () => removeExpense(item.id),
-                                                                },
-                                                            ]
+                                                        confirmDeleteExpense(item.title, () =>
+                                                            removeExpense(item.id)
                                                         )
                                                     }
                                                 />
@@ -193,7 +185,7 @@ export default function MonthsScreen({ navigation }) {
     );
 }
 
-const createStyles = (colors, spacing, radii, typography, shadow) =>
+const createStyles = (colors, spacing, radii, typography) =>
     StyleSheet.create({
         screen: {
             flex: 1,
@@ -219,7 +211,6 @@ const createStyles = (colors, spacing, radii, typography, shadow) =>
             backgroundColor: colors.card,
             borderRadius: radii.lg,
             overflow: 'hidden',
-            ...shadow,
         },
         monthHeader: {
             flexDirection: 'row',
@@ -277,7 +268,6 @@ const createStyles = (colors, spacing, radii, typography, shadow) =>
             paddingVertical: 32,
             paddingHorizontal: spacing.xl,
             alignItems: 'center',
-            ...shadow,
         },
         emptyIconBadge: {
             width: 48,

@@ -14,9 +14,9 @@ import {
 } from 'firebase/firestore';
 import { db } from '../services/firebase';
 import { CATEGORIES as DEFAULT_CATEGORIES, buildCategoryObject } from '../data/categories';
+import { getCategoryMonthlyTotals } from '../utils/expenseHelpers';
 
 // Claves de almacenamiento local
-export const EXPENSES_STORAGE_KEY = '@expensetracker/expenses';
 export const SETTINGS_STORAGE_KEY = '@expensetracker/settings';
 export const CATEGORIES_STORAGE_KEY = '@expensetracker/categories';
 
@@ -185,11 +185,6 @@ export function ExpensesProvider({ children }) {
                             receiptUrl,
                             createdAt,
                             hasPendingWrites,
-                            descripcion: title,
-                            monto: amount,
-                            categoria: category,
-                            notas: notes,
-                            fecha: createdAt,
                         };
                     });
 
@@ -249,11 +244,6 @@ export function ExpensesProvider({ children }) {
             notes,
             receiptUrl,
             createdAt: new Date().toISOString(),
-            descripcion: title,
-            monto: amount,
-            categoria: category,
-            notas: notes,
-            fecha: new Date().toISOString(),
         };
     };
 
@@ -345,7 +335,7 @@ export function ExpensesProvider({ children }) {
         // Si cambió el nombre, actualizamos los gastos asociados para mantener consistencia
         if (existing && existing.name !== cleanName) {
             expenses
-                .filter((e) => (e.category || e.categoria) === existing.name)
+                .filter((e) => e.category === existing.name)
                 .forEach((e) => {
                     updateDoc(doc(db, 'expenses', String(e.id)), {
                         category: cleanName,
@@ -386,21 +376,13 @@ export function ExpensesProvider({ children }) {
             const targetMonth = safeRef.getMonth();
             const targetYear = safeRef.getFullYear();
 
-            const existingMonthTotal = expenses.reduce((acc, item) => {
-                if (excludeExpenseId && String(item.id) === String(excludeExpenseId)) {
-                    return acc;
-                }
-                const itemCat = item.category || item.categoria || '';
-                if (itemCat !== categoryName) return acc;
-
-                const dateStr = item.createdAt || item.fecha;
-                if (!dateStr) return acc;
-                const d = new Date(dateStr);
-                if (d.getMonth() === targetMonth && d.getFullYear() === targetYear) {
-                    return acc + Number(item.amount ?? item.monto ?? 0);
-                }
-                return acc;
-            }, 0);
+            const monthSums = getCategoryMonthlyTotals(
+                expenses,
+                targetMonth,
+                targetYear,
+                excludeExpenseId
+            );
+            const existingMonthTotal = monthSums[categoryName] || 0;
 
             const newMonthlyTotal = existingMonthTotal + Number(amount || 0);
             if (newMonthlyTotal > limit) {

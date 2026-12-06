@@ -6,12 +6,13 @@ import { useExpenses } from '../context/ExpensesContext';
 import { getCategoryTheme } from '../data/categories';
 import AppBackground from '../components/AppBackground';
 import CategoryFormModal from '../components/CategoryFormModal';
+import { formatCurrency } from '../utils/amountFormat';
 
 export default function ManageCategoriesScreen() {
-    const { colors, isDark, spacing, radii, shadow } = useTheme();
+    const { colors, isDark, spacing, radii } = useTheme();
     const styles = useMemo(
-        () => createStyles(colors, spacing, radii, shadow),
-        [colors, spacing, radii, shadow]
+        () => createStyles(colors, spacing, radii),
+        [colors, spacing, radii]
     );
 
     const {
@@ -29,7 +30,7 @@ export default function ManageCategoriesScreen() {
     const countsByCategory = useMemo(() => {
         const map = {};
         for (const item of expenses || []) {
-            const cat = item.category || item.categoria || '';
+            const cat = item.category || '';
             map[cat] = (map[cat] || 0) + 1;
         }
         return map;
@@ -145,7 +146,7 @@ export default function ManageCategoriesScreen() {
                                                   count === 1 ? 'gasto' : 'gastos'
                                               }`}
                                         {cat.monthlyLimit
-                                            ? ` · Límite $${Number(cat.monthlyLimit).toLocaleString('es-AR')}/mes`
+                                            ? ` · Límite ${formatCurrency(cat.monthlyLimit)}/mes`
                                             : ''}
                                     </Text>
                                 </View>
@@ -207,7 +208,7 @@ export default function ManageCategoriesScreen() {
     );
 }
 
-const createStyles = (colors, spacing, radii, shadow) =>
+const createStyles = (colors, spacing, radii) =>
     StyleSheet.create({
         container: {
             flexGrow: 1,
@@ -233,7 +234,6 @@ const createStyles = (colors, spacing, radii, shadow) =>
             flexDirection: 'row',
             alignItems: 'center',
             gap: 6,
-            ...shadow,
         },
         newButtonPressed: {
             backgroundColor: colors.darkActionPressed,
@@ -247,7 +247,6 @@ const createStyles = (colors, spacing, radii, shadow) =>
             backgroundColor: colors.card,
             borderRadius: radii.lg,
             overflow: 'hidden',
-            ...shadow,
         },
         row: {
             flexDirection: 'row',

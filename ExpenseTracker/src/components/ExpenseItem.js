@@ -15,6 +15,7 @@ import { useTheme } from '../theme/theme';
 import { useExpenses } from '../context/ExpensesContext';
 import { getCategoryTheme } from '../data/categories';
 import { getReceiptThumbnailUrl } from '../services/cloudinary';
+import { formatCurrency } from '../utils/amountFormat';
 
 function formatShortDate(isoString) {
     if (!isoString) return '';
@@ -24,11 +25,8 @@ function formatShortDate(isoString) {
 }
 
 export default function ExpenseItem({
-    descripcion,
     title,
-    monto,
     amount,
-    categoria,
     category,
     createdAt,
     receiptUrl,
@@ -40,12 +38,12 @@ export default function ExpenseItem({
     onSwipeEdit,
     onSwipeDelete,
 }) {
-    const { colors, isDark, radii, spacing, shadow } = useTheme();
+    const { colors, isDark, radii, spacing } = useTheme();
     const { categories } = useExpenses();
 
-    const itemTitle = title || descripcion || 'Gasto';
-    const itemAmount = Number(amount ?? monto ?? 0);
-    const itemCategory = category || categoria;
+    const itemTitle = title || 'Gasto';
+    const itemAmount = Number(amount ?? 0);
+    const itemCategory = category;
     const categoryTheme = getCategoryTheme(itemCategory, isDark, categories);
     const thumbnailUrl = getReceiptThumbnailUrl(receiptUrl);
     const shortDate = formatShortDate(createdAt);
@@ -111,7 +109,6 @@ export default function ExpenseItem({
                               paddingHorizontal: spacing.lg,
                               borderRadius: radii.lg,
                           },
-                          shadow,
                       ],
                 showDivider && {
                     borderBottomWidth: 1,
@@ -174,7 +171,7 @@ export default function ExpenseItem({
             ) : null}
 
             <Text style={[styles.amount, { color: colors.text }]}>
-                {hideAmount ? '$ ••••' : `$${itemAmount.toLocaleString('es-AR')}`}
+                {formatCurrency(itemAmount, hideAmount)}
             </Text>
 
             {onPress ? (

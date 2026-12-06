@@ -24,19 +24,7 @@ export const typography = {
         fontWeight: '700',
         letterSpacing: -0.6,
     },
-    h2: {
-        fontSize: 20,
-        fontWeight: '600',
-        letterSpacing: -0.3,
-    },
-    body: {
-        fontSize: 15,
-        fontWeight: '400',
-        lineHeight: 22,
-    },
 };
-
-export const flatSurface = {};
 
 export const lightColors = {
     background: '#F7F6F7',
@@ -135,8 +123,6 @@ export function useTheme() {
             spacing,
             radii,
             typography,
-            shadow: flatSurface,
-            heroShadow: flatSurface,
         }),
         [isDark]
     );

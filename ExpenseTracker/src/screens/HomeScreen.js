@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { StyleSheet, Text, View, Pressable, ScrollView, Alert } from 'react-native';
+import { StyleSheet, Text, View, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
@@ -8,21 +8,14 @@ import { getCategoryTheme } from '../data/categories';
 import ExpenseItem from '../components/ExpenseItem';
 import AppBackground from '../components/AppBackground';
 import BalboLogo from '../components/BalboLogo';
+import { formatCurrency } from '../utils/amountFormat';
+import { confirmDeleteExpense } from '../utils/expenseHelpers';
 
 export default function HomeScreen({ navigation }) {
-    const { colors, isDark, spacing, radii, typography, shadow, heroShadow } = useTheme();
+    const { colors, isDark, spacing, radii, typography } = useTheme();
     const styles = useMemo(
-        () =>
-            createStyles(
-                colors,
-                isDark,
-                spacing,
-                radii,
-                typography,
-                shadow,
-                heroShadow
-            ),
-        [colors, isDark, spacing, radii, typography, shadow, heroShadow]
+        () => createStyles(colors, spacing, radii, typography),
+        [colors, spacing, radii, typography]
     );
 
     const { expenses, categories, removeExpense } = useExpenses();
@@ -30,7 +23,7 @@ export default function HomeScreen({ navigation }) {
     const [hideAmounts, setHideAmounts] = useState(false);
     const listaGastos = expenses || [];
 
-    const { totalHistorico, totalMesActual, totalMesAnterior, cantidadMesActual, recientes, breakdown } = useMemo(() => {
+    const { totalMesActual, totalMesAnterior, cantidadMesActual, recientes, breakdown } = useMemo(() => {
         const now = new Date();
         const currentMonth = now.getMonth();
         const currentYear = now.getFullYear();
@@ -38,23 +31,17 @@ export default function HomeScreen({ navigation }) {
         const prevMonth = prevMonthDate.getMonth();
         const prevYear = prevMonthDate.getFullYear();
 
-        let total = 0;
         let mes = 0;
         let mesAnterior = 0;
         let countMesActual = 0;
-        const sumsByCat = {};
         const monthSumsByCat = {};
 
         for (const item of listaGastos) {
-            const amount = Number(item.amount ?? item.monto ?? 0);
-            total += amount;
+            const amount = Number(item.amount ?? 0);
+            const catName = item.category || 'Otros';
 
-            const catName = item.category || item.categoria || 'Otros';
-            sumsByCat[catName] = (sumsByCat[catName] || 0) + amount;
-
-            const dateStr = item.createdAt || item.fecha;
-            if (dateStr) {
-                const d = new Date(dateStr);
+            if (item.createdAt) {
+                const d = new Date(item.createdAt);
                 if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
                     mes += amount;
                     countMesActual += 1;
@@ -96,7 +83,6 @@ export default function HomeScreen({ navigation }) {
         const sortedBreakdown = exactItems;
 
         return {
-            totalHistorico: total,
             totalMesActual: mes,
             totalMesAnterior: mesAnterior,
             cantidadMesActual: countMesActual,
@@ -155,7 +141,7 @@ export default function HomeScreen({ navigation }) {
                         adjustsFontSizeToFit
                         minimumFontScale={0.65}
                     >
-                        {hideAmounts ? '$ ••••••' : `$${totalMesActual.toLocaleString('es-AR')}`}
+                        {formatCurrency(totalMesActual, hideAmounts, '$ ••••••')}
                     </Text>
                 </View>
 
@@ -171,7 +157,7 @@ export default function HomeScreen({ navigation }) {
                             </Text>
                         </View>
                         <Text style={styles.statValue} numberOfLines={1}>
-                            {hideAmounts ? '$ •••••' : `$${totalMesAnterior.toLocaleString('es-AR')}`}
+                            {formatCurrency(totalMesAnterior, hideAmounts, '$ •••••')}
                         </Text>
                     </View>
 
@@ -257,9 +243,7 @@ export default function HomeScreen({ navigation }) {
                                     <View style={styles.legendRight}>
                                         <Text style={styles.legendPercent}>{item.percent}%</Text>
                                         <Text style={styles.legendAmount}>
-                                            {hideAmounts
-                                                ? '$ ••••'
-                                                : `$${item.amount.toLocaleString('es-AR')}`}
+                                            {formatCurrency(item.amount, hideAmounts)}
                                         </Text>
                                     </View>
                                 </Pressable>
@@ -324,10 +308,10 @@ export default function HomeScreen({ navigation }) {
                             {recientes.map((item, idx) => (
                                 <ExpenseItem
                                     key={String(item.id)}
-                                    title={item.title || item.descripcion}
-                                    amount={item.amount ?? item.monto}
-                                    category={item.category || item.categoria}
-                                    createdAt={item.createdAt || item.fecha}
+                                    title={item.title}
+                                    amount={item.amount}
+                                    category={item.category}
+                                    createdAt={item.createdAt}
                                     receiptUrl={item.receiptUrl}
                                     hasPendingWrites={item.hasPendingWrites}
                                     grouped
@@ -342,17 +326,8 @@ export default function HomeScreen({ navigation }) {
                                         })
                                     }
                                     onSwipeDelete={() =>
-                                        Alert.alert(
-                                            'Eliminar gasto',
-                                            `¿Querés eliminar "${item.title || item.descripcion || 'este gasto'}"?`,
-                                            [
-                                                { text: 'Cancelar', style: 'cancel' },
-                                                {
-                                                    text: 'Eliminar',
-                                                    style: 'destructive',
-                                                    onPress: () => removeExpense(item.id),
-                                                },
-                                            ]
+                                        confirmDeleteExpense(item.title, () =>
+                                            removeExpense(item.id)
                                         )
                                     }
                                 />
@@ -366,15 +341,7 @@ export default function HomeScreen({ navigation }) {
     );
 }
 
-const createStyles = (
-    colors,
-    isDark,
-    spacing,
-    radii,
-    typography,
-    shadow,
-    heroShadow
-) =>
+const createStyles = (colors, spacing, radii, typography) =>
     StyleSheet.create({
         screen: {
             flex: 1,
@@ -406,7 +373,6 @@ const createStyles = (
             marginBottom: spacing.md,
             overflow: 'hidden',
             position: 'relative',
-            ...heroShadow,
         },
         heroWatermark: {
             position: 'absolute',
@@ -445,7 +411,6 @@ const createStyles = (
             padding: 16,
             justifyContent: 'space-between',
             minHeight: 90,
-            ...shadow,
         },
         statHeaderRow: {
             flexDirection: 'row',
@@ -485,7 +450,6 @@ const createStyles = (
             padding: 18,
             marginBottom: spacing.xl,
             overflow: 'hidden',
-            ...shadow,
         },
         breakdownHeader: {
             flexDirection: 'row',
@@ -594,7 +558,6 @@ const createStyles = (
             backgroundColor: colors.card,
             borderRadius: radii.lg,
             overflow: 'hidden',
-            ...shadow,
         },
         emptyCard: {
             backgroundColor: colors.card,
@@ -602,7 +565,6 @@ const createStyles = (
             paddingVertical: 28,
             paddingHorizontal: spacing.xl,
             alignItems: 'center',
-            ...shadow,
         },
         emptyIconBadge: {
             width: 44,
