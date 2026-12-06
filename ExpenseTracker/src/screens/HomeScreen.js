@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View, Pressable, ScrollView, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -30,13 +30,18 @@ export default function HomeScreen({ navigation }) {
     const [hideAmounts, setHideAmounts] = useState(false);
     const listaGastos = expenses || [];
 
-    const { totalHistorico, totalMesActual, recientes, breakdown } = useMemo(() => {
+    const { totalHistorico, totalMesActual, totalMesAnterior, cantidadMesActual, recientes, breakdown } = useMemo(() => {
         const now = new Date();
         const currentMonth = now.getMonth();
         const currentYear = now.getFullYear();
+        const prevMonthDate = new Date(currentYear, currentMonth - 1, 1);
+        const prevMonth = prevMonthDate.getMonth();
+        const prevYear = prevMonthDate.getFullYear();
 
         let total = 0;
         let mes = 0;
+        let mesAnterior = 0;
+        let countMesActual = 0;
         const sumsByCat = {};
         const monthSumsByCat = {};
 
@@ -52,18 +57,21 @@ export default function HomeScreen({ navigation }) {
                 const d = new Date(dateStr);
                 if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
                     mes += amount;
+                    countMesActual += 1;
                     monthSumsByCat[catName] = (monthSumsByCat[catName] || 0) + amount;
+                } else if (d.getMonth() === prevMonth && d.getFullYear() === prevYear) {
+                    mesAnterior += amount;
                 }
             }
         }
 
-        const rawEntries = Object.entries(sumsByCat)
+        const rawEntries = Object.entries(monthSumsByCat)
             .filter(([, value]) => value > 0)
             .sort((a, b) => b[1] - a[1]);
 
         // Método de restos mayores para que los porcentajes siempre sumen exactamente 100%
         const exactItems = rawEntries.map(([name, value], index) => {
-            const exact = total > 0 ? (value / total) * 100 : 0;
+            const exact = mes > 0 ? (value / mes) * 100 : 0;
             const floor = Math.floor(exact);
             const catDef = (categories || []).find((c) => c.name === name);
             const limit = Number(catDef?.monthlyLimit || 0);
@@ -79,7 +87,7 @@ export default function HomeScreen({ navigation }) {
             };
         });
 
-        let remaining = total > 0 ? 100 - exactItems.reduce((acc, i) => acc + i.percent, 0) : 0;
+        let remaining = mes > 0 ? 100 - exactItems.reduce((acc, i) => acc + i.percent, 0) : 0;
         const byRemainder = [...exactItems].sort((a, b) => b.remainder - a.remainder);
         for (let i = 0; i < remaining && i < byRemainder.length; i++) {
             byRemainder[i].percent += 1;
@@ -90,13 +98,20 @@ export default function HomeScreen({ navigation }) {
         return {
             totalHistorico: total,
             totalMesActual: mes,
+            totalMesAnterior: mesAnterior,
+            cantidadMesActual: countMesActual,
             recientes: listaGastos.slice(0, 3),
             breakdown: sortedBreakdown,
         };
     }, [listaGastos, isDark, categories]);
 
-    const currentMonthLabel = useMemo(() => {
-        return new Date().toLocaleDateString('es-AR', { month: 'long' });
+    const { currentMonthLabel, prevMonthLabel } = useMemo(() => {
+        const now = new Date();
+        const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        return {
+            currentMonthLabel: now.toLocaleDateString('es-AR', { month: 'long' }).toLowerCase(),
+            prevMonthLabel: prevMonthDate.toLocaleDateString('es-AR', { month: 'long' }).toLowerCase(),
+        };
     }, []);
 
     return (
@@ -120,7 +135,7 @@ export default function HomeScreen({ navigation }) {
                         <BalboLogo size={140} showBackground={false} />
                     </View>
                     <View style={styles.heroTopRow}>
-                        <Text style={styles.heroLabel}>Total acumulado</Text>
+                        <Text style={styles.heroLabel}>Gastos de {currentMonthLabel}</Text>
                         <Pressable
                             onPress={() => setHideAmounts((prev) => !prev)}
                             hitSlop={10}
@@ -135,7 +150,7 @@ export default function HomeScreen({ navigation }) {
                         </Pressable>
                     </View>
                     <Text style={styles.heroAmount}>
-                        {hideAmounts ? '$ ••••••' : `$${totalHistorico.toLocaleString('es-AR')}`}
+                        {hideAmounts ? '$ ••••••' : `$${totalMesActual.toLocaleString('es-AR')}`}
                     </Text>
                 </View>
 
@@ -147,11 +162,11 @@ export default function HomeScreen({ navigation }) {
                                 <Ionicons name="calendar-outline" size={14} color={colors.primary} />
                             </View>
                             <Text style={styles.statLabel} numberOfLines={1}>
-                                En {currentMonthLabel}
+                                En {prevMonthLabel}
                             </Text>
                         </View>
                         <Text style={styles.statValue} numberOfLines={1}>
-                            {hideAmounts ? '$ •••••' : `$${totalMesActual.toLocaleString('es-AR')}`}
+                            {hideAmounts ? '$ •••••' : `$${totalMesAnterior.toLocaleString('es-AR')}`}
                         </Text>
                     </View>
 
@@ -163,9 +178,9 @@ export default function HomeScreen({ navigation }) {
                             <Text style={styles.statLabel}>Movimientos</Text>
                         </View>
                         <Text style={styles.statValue}>
-                            {listaGastos.length}{' '}
+                            {cantidadMesActual}{' '}
                             <Text style={styles.statUnit}>
-                                {listaGastos.length === 1 ? 'gasto' : 'gastos'}
+                                {cantidadMesActual === 1 ? 'gasto' : 'gastos'}
                             </Text>
                         </Text>
                     </View>
@@ -192,7 +207,7 @@ export default function HomeScreen({ navigation }) {
                                     style={[
                                         styles.progressSegment,
                                         {
-                                            flex: Math.max(item.amount / totalHistorico, 0.04),
+                                            flex: Math.max(item.amount / totalMesActual, 0.04),
                                             backgroundColor: item.theme.border,
                                         },
                                     ]}
