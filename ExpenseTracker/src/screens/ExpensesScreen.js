@@ -297,7 +297,12 @@ export default function ExpensesScreen({ navigation, route }) {
                                 </Text>
                             ) : null}
                         </View>
-                        <Text style={styles.totalAmount}>
+                        <Text
+                            style={styles.totalAmount}
+                            numberOfLines={1}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.65}
+                        >
                             ${totalMostrado.toLocaleString('es-AR')}
                         </Text>
                     </View>
@@ -517,5 +522,6 @@ const createStyles = (colors, isDark, spacing, radii, typography, shadow) =>
             color: colors.text,
             fontVariant: ['tabular-nums'],
             letterSpacing: -0.4,
+            flexShrink: 1,
         },
     });

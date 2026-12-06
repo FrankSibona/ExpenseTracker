@@ -21,7 +21,6 @@ export const SETTINGS_STORAGE_KEY = '@expensetracker/settings';
 export const CATEGORIES_STORAGE_KEY = '@expensetracker/categories';
 
 const DEFAULT_SETTINGS = {
-    notifications: true,
     darkMode: false,
     biometricLock: false,
 };

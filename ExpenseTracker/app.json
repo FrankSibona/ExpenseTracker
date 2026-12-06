@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "ExpenseTracker",
-    "slug": "ExpenseTracker",
+    "name": "Balbo Tracker",
+    "slug": "Balbo",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",

@@ -149,7 +149,12 @@ export default function HomeScreen({ navigation }) {
                             />
                         </Pressable>
                     </View>
-                    <Text style={styles.heroAmount}>
+                    <Text
+                        style={styles.heroAmount}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.65}
+                    >
                         {hideAmounts ? '$ ••••••' : `$${totalMesActual.toLocaleString('es-AR')}`}
                     </Text>
                 </View>
@@ -311,7 +316,7 @@ export default function HomeScreen({ navigation }) {
                             </View>
                             <Text style={styles.emptyTitle}>Sin gastos registrados</Text>
                             <Text style={styles.emptySubtitle}>
-                                Tocá el botón “+” abajo a la derecha para cargar tu primer gasto.
+                                Tocá el botón “+” en el centro para cargar tu primer gasto.
                             </Text>
                         </View>
                     ) : (
@@ -460,7 +465,6 @@ const createStyles = (
             fontSize: 12,
             fontWeight: '500',
             color: colors.textMuted,
-            textTransform: 'capitalize',
             flexShrink: 1,
         },
         statValue: {

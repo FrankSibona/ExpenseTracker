@@ -102,7 +102,7 @@ export const darkColors = {
     primarySoft: 'rgba(212, 140, 165, 0.16)',
     onPrimary: '#FFFFFF',
 
-    darkAction: '#3D1525',
+    darkAction: '#562237ff',
     darkActionPressed: '#2E0F1B',
 
     filterActiveBg: '#8A3B58',

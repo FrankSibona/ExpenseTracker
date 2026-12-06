@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { View, ActivityIndicator, StyleSheet, Appearance, AppState, Platform } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, Appearance, AppState, Platform, Modal } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ExpensesProvider, useExpenses } from './src/context/ExpensesContext';
@@ -99,15 +99,19 @@ function MainApp() {
             <StatusBar style={isDark ? 'light' : 'dark'} />
             <StackNavigator />
             <ToastBanner message={toastMessage} />
-            {isLocked ? (
-                <View style={styles.lockOverlay}>
-                    <BiometricLockScreen
-                        onUnlock={authenticateUser}
-                        isAuthenticating={isAuthenticating}
-                        errorMessage={authError}
-                    />
-                </View>
-            ) : null}
+            <Modal
+                visible={isLocked}
+                animationType="fade"
+                transparent={false}
+                statusBarTranslucent
+                onRequestClose={() => {}}
+            >
+                <BiometricLockScreen
+                    onUnlock={authenticateUser}
+                    isAuthenticating={isAuthenticating}
+                    errorMessage={authError}
+                />
+            </Modal>
         </View>
     );
 }
@@ -130,10 +134,5 @@ const styles = StyleSheet.create({
         flex: 1,
         justifyContent: 'center',
         alignItems: 'center',
-    },
-    lockOverlay: {
-        ...StyleSheet.absoluteFillObject,
-        zIndex: 999,
-        elevation: 999,
     },
 });

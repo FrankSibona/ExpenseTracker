@@ -18,7 +18,7 @@ export default function BiometricLockScreen({ onUnlock, isAuthenticating, errorM
                     <Ionicons name="lock-closed-outline" size={32} color={colors.primary} />
                 </View>
 
-                <Text style={styles.title}>ExpenseTracker bloqueado</Text>
+                <Text style={styles.title}>Balbo Tracker bloqueado</Text>
                 <Text style={styles.subtitle}>
                     Confirmá tu identidad con huella, rostro o código del dispositivo para acceder.
                 </Text>

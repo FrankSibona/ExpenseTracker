@@ -17,20 +17,11 @@ export default function SettingsScreen({ navigation }) {
     const { settings, updateSettings, categories } = useExpenses();
     const [isCheckingBiometrics, setIsCheckingBiometrics] = useState(false);
 
-    const handleToggleNotifications = (val) => {
-        updateSettings((prev) => ({ ...prev, notifications: val }));
-    };
-
     const handleToggleDarkMode = (val) => {
         updateSettings((prev) => ({ ...prev, darkMode: val }));
     };
 
     const handleToggleBiometricLock = async (val) => {
-        if (!val) {
-            updateSettings((prev) => ({ ...prev, biometricLock: false }));
-            return;
-        }
-
         if (Platform.OS === 'web') {
             Alert.alert(
                 'No disponible en Web',
@@ -41,6 +32,22 @@ export default function SettingsScreen({ navigation }) {
 
         setIsCheckingBiometrics(true);
         try {
+            if (!val) {
+                const configured = await isBiometricConfigured();
+                if (!configured) {
+                    updateSettings((prev) => ({ ...prev, biometricLock: false }));
+                    return;
+                }
+
+                const result = await authenticateWithBiometrics(
+                    'Confirmá tu identidad para desactivar el bloqueo'
+                );
+                if (result.success) {
+                    updateSettings((prev) => ({ ...prev, biometricLock: false }));
+                }
+                return;
+            }
+
             const configured = await isBiometricConfigured();
             if (!configured) {
                 Alert.alert(
@@ -103,7 +110,7 @@ export default function SettingsScreen({ navigation }) {
 
                 <Text style={styles.groupLabel}>PREFERENCIAS</Text>
                 <View style={styles.card}>
-                    <View style={styles.settingRow}>
+                    <View style={[styles.settingRow, styles.lastRow]}>
                         <View style={styles.iconBadge}>
                             <Ionicons name="moon-outline" size={18} color={colors.primary} />
                         </View>
@@ -116,28 +123,6 @@ export default function SettingsScreen({ navigation }) {
                         <Switch
                             value={Boolean(settings.darkMode)}
                             onValueChange={handleToggleDarkMode}
-                            trackColor={{ false: colors.borderStrong, true: colors.primary }}
-                            thumbColor="#FFFFFF"
-                        />
-                    </View>
-
-                    <View style={[styles.settingRow, styles.lastRow]}>
-                        <View style={styles.iconBadge}>
-                            <Ionicons
-                                name="notifications-outline"
-                                size={18}
-                                color={colors.primary}
-                            />
-                        </View>
-                        <View style={styles.textContainer}>
-                            <Text style={styles.settingLabel}>Recordatorios</Text>
-                            <Text style={styles.settingDescription}>
-                                Recibí recordatorios diarios para registrar tus gastos.
-                            </Text>
-                        </View>
-                        <Switch
-                            value={Boolean(settings.notifications)}
-                            onValueChange={handleToggleNotifications}
                             trackColor={{ false: colors.borderStrong, true: colors.primary }}
                             thumbColor="#FFFFFF"
                         />

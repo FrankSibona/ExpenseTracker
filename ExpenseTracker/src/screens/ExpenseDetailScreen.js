@@ -297,7 +297,14 @@ export default function ExpenseDetailScreen({ route, navigation }) {
                     </View>
 
                     <Text style={styles.title}>{title}</Text>
-                    <Text style={styles.amount}>${amount.toLocaleString('es-AR')}</Text>
+                    <Text
+                        style={styles.amount}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.65}
+                    >
+                        ${amount.toLocaleString('es-AR')}
+                    </Text>
 
                     <View style={styles.divider} />
 

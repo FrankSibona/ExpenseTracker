@@ -22,10 +22,21 @@ function FloatingPillTabBar({ state, navigation }) {
     const insets = useSafeAreaInsets();
     const { colors, isDark } = useTheme();
 
-    const activeTint = isDark ? '#D48CA5' : '#4A192C';
-    const inactiveTint = isDark ? '#8E8488' : '#7A7477';
-    const activePillBg = isDark ? 'rgba(212, 140, 165, 0.16)' : '#F5EBF0';
-    const glassOverlayBg = isDark ? 'rgba(68, 12, 44, 0.09)' : 'rgba(255, 255, 255, 0)';
+    const activeTint = isDark ? colors.tabActive : colors.hero;
+    const inactiveTint = colors.tabInactive;
+    const activePillBg = colors.primarySoft;
+    const glassOverlayBg =
+        Platform.OS === 'ios'
+            ? isDark
+                ? 'rgba(33, 26, 30, 0.72)'
+                : 'rgba(255, 255, 255, 0.75)'
+            : Platform.OS === 'web'
+              ? isDark
+                  ? 'rgba(33, 26, 30, 0.85)'
+                  : 'rgba(255, 255, 255, 0.86)'
+              : isDark
+                ? 'rgba(33, 26, 30, 0.94)'
+                : 'rgba(255, 255, 255, 0.95)';
 
     const renderTabItem = (routeName) => {
         const routeIndex = state.routes.findIndex((r) => r.name === routeName);
@@ -95,13 +106,14 @@ function FloatingPillTabBar({ state, navigation }) {
             <View
                 style={[
                     styles.shadowWrapper,
+                    Platform.OS === 'android' && { backgroundColor: colors.tabBar },
                     isDark ? styles.shadowDark : styles.shadowLight,
                 ]}
             >
-                <View style={styles.pillClip}>
-                    {Platform.OS !== 'web' ? (
+                <View style={[styles.pillClip, { borderColor: colors.borderSubtle }]}>
+                    {Platform.OS === 'ios' ? (
                         <BlurView
-                            intensity={isDark ? 100 : 100}
+                            intensity={85}
                             tint={isDark ? 'dark' : 'light'}
                             style={StyleSheet.absoluteFill}
                         />
@@ -133,7 +145,7 @@ function FloatingPillTabBar({ state, navigation }) {
                                     pressed && styles.centerAddPressed,
                                 ]}
                             >
-                                <Ionicons name="add" size={25} color="#FFFFFF" />
+                                <Ionicons name="add" size={25} color={colors.onHero} />
                             </Pressable>
                         </View>
 
@@ -189,6 +201,7 @@ const styles = StyleSheet.create({
     pillClip: {
         borderRadius: 999,
         overflow: 'hidden',
+        borderWidth: 1,
     },
     itemsRow: {
         flexDirection: 'row',

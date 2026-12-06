@@ -12,19 +12,6 @@ export function isSystemPickerActive() {
   return systemPickerActive;
 }
 
-async function getFileSizeKB(uri) {
-  try {
-    const response = await fetch(uri);
-    const bytes =
-      typeof response.bytes === 'function'
-        ? await response.bytes()
-        : new Uint8Array(await response.arrayBuffer());
-    return (bytes.byteLength / 1024).toFixed(1);
-  } catch {
-    return null;
-  }
-}
-
 export function useReceiptPicker() {
   const [receiptUri, setReceiptUri] = useState(null);
   const [receiptBase64, setReceiptBase64] = useState(null);
@@ -33,8 +20,6 @@ export function useReceiptPicker() {
   const optimizeImage = async (asset) => {
     setIsProcessing(true);
     try {
-      const originalSize = await getFileSizeKB(asset.uri);
-
       const context = ImageManipulator.manipulate(asset.uri);
       // Redimensionar sólo si el ancho original supera los 1200 px
       if (asset.width && asset.width > MAX_WIDTH) {
@@ -46,12 +31,6 @@ export function useReceiptPicker() {
         format: SaveFormat.JPEG,
         base64: true,
       });
-
-      const optimizedSize = await getFileSizeKB(manipulated.uri);
-
-      console.log(
-        `[Comprobante] Original: ${asset.width}px (${originalSize ?? '?'} KB) -> Optimizado: ${manipulated.width}px (${optimizedSize ?? '?'} KB)`
-      );
 
       setReceiptUri(manipulated.uri);
       setReceiptBase64(manipulated.base64 || null);
@@ -77,14 +56,14 @@ export function useReceiptPicker() {
     } finally {
       setTimeout(() => {
         systemPickerActive = false;
-      }, 800);
+      }, 1500);
     }
   };
 
   const showPermissionDeniedAlert = () => {
     Alert.alert(
       'Permiso de cámara denegado',
-      'No tenemos acceso a la cámara. Podés habilitarlo desde la configuración de Expo Go en tu teléfono o elegir una foto desde tu galería.',
+      'No tenemos acceso a la cámara. Podés habilitarlo desde la configuración en tu teléfono o elegir una foto desde tu galería.',
       [
         { text: 'Usar galería', onPress: launchGallery },
         { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
@@ -107,7 +86,7 @@ export function useReceiptPicker() {
     } finally {
       setTimeout(() => {
         systemPickerActive = false;
-      }, 800);
+      }, 1500);
     }
   };
 

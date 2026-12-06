@@ -95,6 +95,8 @@ export default function NewExpenseModal({ navigation, route }) {
     const [isAnalyzing, setIsAnalyzing] = useState(false);
     const [aiMessage, setAiMessage] = useState('');
     const lastAnalyzedRef = useRef(null);
+    const hasManualCategoryRef = useRef(Boolean(editingExpense));
+    const hasManualDateRef = useRef(Boolean(editingExpense));
 
     const isBusy = isProcessing || isUploading || isAnalyzing;
 
@@ -110,32 +112,22 @@ export default function NewExpenseModal({ navigation, route }) {
             );
             let fieldsUpdated = 0;
 
-            if (extracted.title) {
-                setNombre((prev) => {
-                    if (overwriteExisting || !prev.trim()) {
-                        fieldsUpdated++;
-                        return extracted.title;
-                    }
-                    return prev;
-                });
+            if (extracted.title && (overwriteExisting || !nombre.trim())) {
+                setNombre(extracted.title);
+                fieldsUpdated++;
             }
 
-            if (extracted.amount !== null) {
-                setMonto((prev) => {
-                    if (overwriteExisting || !String(prev).trim()) {
-                        fieldsUpdated++;
-                        return numberToFormattedInput(extracted.amount);
-                    }
-                    return prev;
-                });
+            if (extracted.amount !== null && (overwriteExisting || !String(monto).trim())) {
+                setMonto(numberToFormattedInput(extracted.amount));
+                fieldsUpdated++;
             }
 
-            if (extracted.category) {
+            if (extracted.category && (overwriteExisting || !hasManualCategoryRef.current)) {
                 setCategoria(extracted.category);
                 fieldsUpdated++;
             }
 
-            if (extracted.date) {
+            if (extracted.date && (overwriteExisting || !hasManualDateRef.current)) {
                 const parsedAiDate = new Date(extracted.date);
                 if (!Number.isNaN(parsedAiDate.getTime())) {
                     setSelectedDate(parsedAiDate);
@@ -143,13 +135,9 @@ export default function NewExpenseModal({ navigation, route }) {
                 }
             }
 
-            if (extracted.notes) {
-                setNotas((prev) => {
-                    if (overwriteExisting || !prev.trim()) {
-                        return extracted.notes;
-                    }
-                    return prev;
-                });
+            if (extracted.notes && (overwriteExisting || !notas.trim())) {
+                setNotas(extracted.notes);
+                fieldsUpdated++;
             }
 
             setAiMessage(
@@ -509,7 +497,10 @@ export default function NewExpenseModal({ navigation, route }) {
                                     return (
                                         <Pressable
                                             key={cat.id}
-                                            onPress={() => setCategoria(cat.name)}
+                                            onPress={() => {
+                                                hasManualCategoryRef.current = true;
+                                                setCategoria(cat.name);
+                                            }}
                                             accessibilityRole="button"
                                             accessibilityState={{ selected: isSelected }}
                                             style={[
@@ -565,6 +556,7 @@ export default function NewExpenseModal({ navigation, route }) {
                                 const isCustomSelected = !isTodaySelected && !isYesterdaySelected;
 
                                 const selectPresetDate = (d) => {
+                                    hasManualDateRef.current = true;
                                     setSelectedDate(d);
                                 };
 
@@ -715,7 +707,10 @@ export default function NewExpenseModal({ navigation, route }) {
                     <DatePickerModal
                         visible={datePickerVisible}
                         value={selectedDate}
-                        onSelect={(d) => setSelectedDate(d)}
+                        onSelect={(d) => {
+                            hasManualDateRef.current = true;
+                            setSelectedDate(d);
+                        }}
                         onClose={() => setDatePickerVisible(false)}
                     />
                 </ScrollView>
