@@ -215,10 +215,12 @@ export function ExpensesProvider({ children }) {
         const receiptUrl = data.receiptUrl || null;
 
         let createdAtField = serverTimestamp();
+        let resolvedCreatedAt = new Date().toISOString();
         if (data.createdAt) {
             const parsedDate = new Date(data.createdAt);
             if (!Number.isNaN(parsedDate.getTime())) {
                 createdAtField = Timestamp.fromDate(parsedDate);
+                resolvedCreatedAt = parsedDate.toISOString();
             }
         }
 
@@ -243,7 +245,7 @@ export function ExpensesProvider({ children }) {
             category,
             notes,
             receiptUrl,
-            createdAt: new Date().toISOString(),
+            createdAt: resolvedCreatedAt,
         };
     };
 

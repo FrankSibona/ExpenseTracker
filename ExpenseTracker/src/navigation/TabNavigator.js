@@ -26,17 +26,13 @@ function FloatingPillTabBar({ state, navigation }) {
     const inactiveTint = colors.tabInactive;
     const activePillBg = colors.primarySoft;
     const glassOverlayBg =
-        Platform.OS === 'ios'
+        Platform.OS === 'web'
             ? isDark
-                ? 'rgba(33, 26, 30, 0.72)'
-                : 'rgba(255, 255, 255, 0.75)'
-            : Platform.OS === 'web'
-              ? isDark
-                  ? 'rgba(33, 26, 30, 0.85)'
-                  : 'rgba(255, 255, 255, 0.86)'
-              : isDark
-                ? 'rgba(33, 26, 30, 0.94)'
-                : 'rgba(255, 255, 255, 0.95)';
+                ? 'rgba(50, 38, 45, 0.72)'
+                : 'rgba(255, 255, 255, 0.72)'
+            : isDark
+              ? 'rgba(33, 26, 30, 0.48)'
+              : 'rgba(255, 255, 255, 0.45)';
 
     const renderTabItem = (routeName) => {
         const routeIndex = state.routes.findIndex((r) => r.name === routeName);
@@ -106,15 +102,15 @@ function FloatingPillTabBar({ state, navigation }) {
             <View
                 style={[
                     styles.shadowWrapper,
-                    Platform.OS === 'android' && { backgroundColor: colors.tabBar },
                     isDark ? styles.shadowDark : styles.shadowLight,
                 ]}
             >
-                <View style={[styles.pillClip, { borderColor: colors.borderSubtle }]}>
-                    {Platform.OS === 'ios' ? (
+                <View style={styles.pillClip}>
+                    {Platform.OS !== 'web' ? (
                         <BlurView
                             intensity={85}
                             tint={isDark ? 'dark' : 'light'}
+                            experimentalBlurMethod="dimezisBlurView"
                             style={StyleSheet.absoluteFill}
                         />
                     ) : null}
@@ -201,7 +197,6 @@ const styles = StyleSheet.create({
     pillClip: {
         borderRadius: 999,
         overflow: 'hidden',
-        borderWidth: 1,
     },
     itemsRow: {
         flexDirection: 'row',

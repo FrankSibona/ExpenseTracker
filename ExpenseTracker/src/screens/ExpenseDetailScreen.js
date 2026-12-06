@@ -174,7 +174,7 @@ function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
                         accessibilityRole="button"
                         accessibilityLabel="Cerrar visor"
                     >
-                        <Ionicons name="close" size={20} color="#F8FAFC" />
+                        <Ionicons name="close" size={20} color="#F8F5F6" />
                         <Text style={styles.modalCloseText}>Cerrar</Text>
                     </Pressable>
                 </View>
@@ -202,7 +202,7 @@ function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
                         onPress={() => applyZoom(gestureRef.current.scale - 0.5, true)}
                         accessibilityRole="button"
                     >
-                        <Ionicons name="remove" size={20} color="#F8FAFC" />
+                        <Ionicons name="remove" size={20} color="#F8F5F6" />
                     </Pressable>
 
                     <Pressable
@@ -218,7 +218,7 @@ function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
                         onPress={() => applyZoom(gestureRef.current.scale + 0.5, true)}
                         accessibilityRole="button"
                     >
-                        <Ionicons name="add" size={20} color="#F8FAFC" />
+                        <Ionicons name="add" size={20} color="#F8F5F6" />
                     </Pressable>
                 </View>
             </View>
@@ -593,7 +593,7 @@ const createStyles = (colors, radii) =>
         },
         modalBackdrop: {
             flex: 1,
-            backgroundColor: 'rgba(15, 20, 28, 0.96)',
+            backgroundColor: 'rgba(20, 16, 18, 0.96)',
             justifyContent: 'space-between',
         },
         modalTopBar: {
@@ -606,7 +606,7 @@ const createStyles = (colors, radii) =>
             zIndex: 10,
         },
         modalHintText: {
-            color: '#CBD5E1',
+            color: '#D8CFD3',
             fontSize: 12,
             fontWeight: '500',
             flex: 1,
@@ -622,7 +622,7 @@ const createStyles = (colors, radii) =>
             gap: 4,
         },
         modalCloseText: {
-            color: '#F8FAFC',
+            color: '#F8F5F6',
             fontSize: 14,
             fontWeight: '600',
         },
@@ -662,7 +662,7 @@ const createStyles = (colors, radii) =>
             justifyContent: 'center',
         },
         zoomResetText: {
-            color: '#F8FAFC',
+            color: '#F8F5F6',
             fontSize: 14,
             fontWeight: '600',
             fontVariant: ['tabular-nums'],

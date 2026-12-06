@@ -41,8 +41,9 @@ export default function ExpensesScreen({ navigation, route }) {
             setSelectedCategory(targetCategory);
             setSearchQuery('');
             markCategorySeen(targetCategory);
+            navigation.setParams({ initialCategory: undefined });
         }
-    }, [route?.params?.initialCategory]);
+    }, [route?.params?.initialCategory, navigation]);
 
     const listaGastos = expenses || [];
 

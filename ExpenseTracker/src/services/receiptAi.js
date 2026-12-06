@@ -71,7 +71,11 @@ export async function extractReceiptData(base64Image, customCategoryNames = null
     throw new Error('La IA no devolvió datos legibles para este comprobante.');
   }
 
-  const parsed = JSON.parse(rawText);
+  const cleanedJson = rawText
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '');
+  const parsed = JSON.parse(cleanedJson);
   const parsedAmount = Number(parsed.amount);
 
   let parsedDate = null;

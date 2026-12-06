@@ -211,14 +211,14 @@ export default function ExpenseItem({
         <View style={styles.swipeWrapper}>
             {/* Papel trasero dividido en dos mitades detrás de la tarjeta */}
             <View pointerEvents="none" style={styles.underlayPaper}>
-                <View style={styles.underlayLeftHalf}>
+                <View style={[styles.underlayLeftHalf, { backgroundColor: colors.filterActiveBg }]}>
                     {onSwipeEdit ? (
-                        <Ionicons name="create-outline" size={22} color="#FFFFFF" />
+                        <Ionicons name="create-outline" size={22} color={colors.onPrimary} />
                     ) : null}
                 </View>
-                <View style={styles.underlayRightHalf}>
+                <View style={[styles.underlayRightHalf, { backgroundColor: colors.danger }]}>
                     {onSwipeDelete ? (
-                        <Ionicons name="trash-outline" size={22} color="#FFFFFF" />
+                        <Ionicons name="trash-outline" size={22} color={colors.onPrimary} />
                     ) : null}
                 </View>
             </View>
@@ -328,14 +328,12 @@ const styles = StyleSheet.create({
     },
     underlayLeftHalf: {
         flex: 1,
-        backgroundColor: '#8A3B58',
         justifyContent: 'center',
         alignItems: 'flex-start',
         paddingLeft: 24,
     },
     underlayRightHalf: {
         flex: 1,
-        backgroundColor: '#DC2626',
         justifyContent: 'center',
         alignItems: 'flex-end',
         paddingRight: 24,

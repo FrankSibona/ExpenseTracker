@@ -186,7 +186,7 @@ const createStyles = (colors, radii) =>
     StyleSheet.create({
         backdrop: {
             flex: 1,
-            backgroundColor: 'rgba(15, 20, 28, 0.5)',
+            backgroundColor: 'rgba(20, 16, 18, 0.5)',
             justifyContent: 'center',
             paddingHorizontal: 20,
         },

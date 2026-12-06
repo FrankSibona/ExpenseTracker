@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,12 +9,20 @@ export default function ToastBanner({ message }) {
     const { colors, radii } = useTheme();
     const opacity = useRef(new Animated.Value(0)).current;
     const translateY = useRef(new Animated.Value(-16)).current;
+    const [renderedMessage, setRenderedMessage] = useState(message);
 
-    const text = typeof message === 'string' ? message : message?.message || '';
-    const isWarning = typeof message === 'object' && message?.type === 'warning';
+    const incomingText = typeof message === 'string' ? message : message?.message || '';
+    const activeMessage = incomingText ? message : renderedMessage;
+    const text =
+        typeof activeMessage === 'string' ? activeMessage : activeMessage?.message || '';
+    const isWarning = typeof activeMessage === 'object' && activeMessage?.type === 'warning';
 
     useEffect(() => {
-        if (text) {
+        if (incomingText) {
+            setRenderedMessage(message);
+            opacity.setValue(0);
+            translateY.setValue(-16);
+
             Animated.parallel([
                 Animated.timing(opacity, {
                     toValue: 1,
@@ -27,14 +35,25 @@ export default function ToastBanner({ message }) {
                     useNativeDriver: true,
                 }),
             ]).start();
-        } else {
-            Animated.timing(opacity, {
-                toValue: 0,
-                duration: 160,
-                useNativeDriver: true,
-            }).start();
+        } else if (renderedMessage) {
+            Animated.parallel([
+                Animated.timing(opacity, {
+                    toValue: 0,
+                    duration: 160,
+                    useNativeDriver: true,
+                }),
+                Animated.timing(translateY, {
+                    toValue: -16,
+                    duration: 160,
+                    useNativeDriver: true,
+                }),
+            ]).start(({ finished }) => {
+                if (finished) {
+                    setRenderedMessage(null);
+                }
+            });
         }
-    }, [text, opacity, translateY]);
+    }, [incomingText, message, opacity, translateY]);
 
     if (!text) return null;
 
