@@ -1,66 +1,115 @@
 import { useMemo } from 'react';
 import { useExpenses } from '../context/ExpensesContext';
 
-/**
- * Paletas de color de la app. Todas las pantallas leen sus colores de acá
- * (a través de useTheme) para que el Modo Oscuro funcione en toda la app.
- */
+export const spacing = {
+    xs: 4,
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 24,
+    xxl: 32,
+};
+
+export const radii = {
+    sm: 10,
+    md: 14,
+    lg: 20,
+    xl: 24,
+    pill: 999,
+};
+
+export const typography = {
+    h1: {
+        fontSize: 28,
+        fontWeight: '700',
+        letterSpacing: -0.6,
+    },
+};
+
 export const lightColors = {
-    background: '#f8fafc',
-    card: '#ffffff',
-    surfaceAlt: '#f1f5f9',
-    text: '#0f172a',
-    textSecondary: '#475569',
-    textMuted: '#64748b',
-    textFaint: '#94a3b8',
-    placeholder: '#94a3b8',
-    border: '#e2e8f0',
-    borderStrong: '#cbd5e1',
-    divider: '#f1f5f9',
-    primary: '#1e293b',
-    onPrimary: '#ffffff',
-    hero: '#1e293b',
-    header: '#1e293b',
-    tabActive: '#1e293b',
-    tabInactive: '#94a3b8',
-    expense: '#e11d48',
-    success: '#059669',
-    warning: '#d97706',
-    warningText: '#b45309',
-    warningBg: '#fef3c7',
-    warningBorder: '#fcd34d',
-    danger: '#dc2626',
-    dangerBg: '#fee2e2',
-    dangerBorder: '#fca5a5',
+    background: '#F7F6F7',
+    card: '#FFFFFF',
+    surfaceAlt: '#EFECEF',
+
+    text: '#2A111A',
+    textSecondary: '#4A363D',
+    textMuted: '#6E5D63',
+    textFaint: '#9C9699',
+    placeholder: '#9C9699',
+
+    borderSubtle: '#EAE7E9',
+    borderStrong: '#D6D0D3',
+    divider: '#F3F0F2',
+
+    // links, switches activos e íconos
+    primary: '#8A3B58',
+    primarySoft: '#F5EBF0',
+    onPrimary: '#FFFFFF',
+
+    // botón flotante + y acciones principales
+    darkAction: '#4A192C',
+    darkActionPressed: '#381221',
+
+    // filtro activo en Gastos
+    filterActiveBg: '#4A192C',
+    filterActiveText: '#FFFFFF',
+
+    // Tarjeta de Total acumulado
+    hero: '#4A192C',
+    onHero: '#FFFFFF',
+    onHeroMuted: '#E8C5D0',
+
+    header: '#F7F6F7',
+    tabBar: '#FFFFFF',
+    tabActive: '#8A3B58',
+    tabInactive: '#6E6A6C',
+
+    success: '#10B981',
+    warning: '#8A3B58',
+    warningBg: '#F5EBF0',
+    danger: '#E11D48',
+    dangerBg: '#FFF1F2',
 };
 
 export const darkColors = {
-    background: '#0b1220',
-    card: '#151f32',
-    surfaceAlt: '#1e293b',
-    text: '#f1f5f9',
-    textSecondary: '#cbd5e1',
-    textMuted: '#94a3b8',
-    textFaint: '#64748b',
-    placeholder: '#64748b',
-    border: '#243247',
-    borderStrong: '#334155',
-    divider: '#243247',
-    primary: '#3b82f6',
-    onPrimary: '#ffffff',
-    hero: '#1e293b',
-    header: '#0f172a',
-    tabActive: '#60a5fa',
-    tabInactive: '#64748b',
-    expense: '#fb7185',
-    success: '#34d399',
-    warning: '#fbbf24',
-    warningText: '#fbbf24',
-    warningBg: '#3a2a0c',
-    warningBorder: '#92400e',
-    danger: '#f87171',
-    dangerBg: '#3a1a1f',
-    dangerBorder: '#7f1d1d',
+    background: '#141012',
+    card: '#211A1E',
+    surfaceAlt: '#2D2328',
+
+    text: '#F8F5F6',
+    textSecondary: '#D8CFD3',
+    textMuted: '#9E9297',
+    textFaint: '#73686D',
+    placeholder: '#73686D',
+
+    borderSubtle: '#2E2429',
+    borderStrong: '#45363D',
+    divider: '#2B2226',
+
+    primary: '#D48CA5',
+    primarySoft: 'rgba(212, 140, 165, 0.16)',
+    onPrimary: '#FFFFFF',
+
+    darkAction: '#562237ff',
+    darkActionPressed: '#2E0F1B',
+
+    filterActiveBg: '#8A3B58',
+    filterActiveText: '#FFFFFF',
+
+    hero: '#3D1525',
+    onHero: '#FFFFFF',
+    onHeroMuted: '#E8C5D0',
+
+    header: '#141012',
+    tabBar: '#211A1E',
+    tabActive: '#D48CA5',
+    tabInactive: '#9E9297',
+
+    success: '#34D399',
+    warning: '#D48CA5',
+    warningBg: 'rgba(212, 140, 165, 0.16)',
+    danger: '#FB7185',
+    dangerBg: 'rgba(225, 29, 72, 0.16)',
 };
 
 export function useTheme() {
@@ -68,7 +117,13 @@ export function useTheme() {
     const isDark = Boolean(settings?.darkMode);
 
     return useMemo(
-        () => ({ isDark, colors: isDark ? darkColors : lightColors }),
+        () => ({
+            isDark,
+            colors: isDark ? darkColors : lightColors,
+            spacing,
+            radii,
+            typography,
+        }),
         [isDark]
     );
 }

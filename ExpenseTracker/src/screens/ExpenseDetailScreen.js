@@ -1,10 +1,9 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { useTheme } from '../theme/theme';
 import {
     StyleSheet,
     Text,
     View,
-    TouchableOpacity,
+    Pressable,
     Alert,
     ScrollView,
     Image,
@@ -14,13 +13,17 @@ import {
     useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../theme/theme';
 import { useExpenses } from '../context/ExpensesContext';
 import { getCategoryTheme } from '../data/categories';
 import { getReceiptDetailUrl } from '../services/cloudinary';
+import AppBackground from '../components/AppBackground';
+import { formatCurrency } from '../utils/amountFormat';
+import { confirmDeleteExpense } from '../utils/expenseHelpers';
 
 function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
-    const { colors } = useTheme();
-    const styles = useMemo(() => createStyles(colors), [colors]);
+    const { colors, radii } = useTheme();
+    const styles = useMemo(() => createStyles(colors, radii), [colors, radii]);
     const { width: screenWidth, height: screenHeight } = useWindowDimensions();
     const dimensionsRef = useRef({ width: screenWidth, height: screenHeight });
     dimensionsRef.current = { width: screenWidth, height: screenHeight };
@@ -161,23 +164,19 @@ function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
     ).current;
 
     return (
-        <Modal
-            visible={visible}
-            transparent
-            animationType="fade"
-            onRequestClose={onClose}
-        >
+        <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
             <View style={styles.modalBackdrop}>
                 <View style={styles.modalTopBar}>
                     <Text style={styles.modalHintText}>Pellizcá o tocá dos veces para hacer zoom</Text>
-                    <TouchableOpacity
+                    <Pressable
                         style={styles.modalCloseButton}
                         onPress={onClose}
-                        activeOpacity={0.85}
+                        accessibilityRole="button"
+                        accessibilityLabel="Cerrar visor"
                     >
-                        <Ionicons name="close" size={20} color="#ffffff" />
+                        <Ionicons name="close" size={20} color="#F8F5F6" />
                         <Text style={styles.modalCloseText}>Cerrar</Text>
-                    </TouchableOpacity>
+                    </Pressable>
                 </View>
 
                 <View style={styles.zoomCanvas} {...panResponder.panHandlers}>
@@ -198,29 +197,29 @@ function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
                 </View>
 
                 <View style={styles.zoomControlsBar}>
-                    <TouchableOpacity
+                    <Pressable
                         style={styles.zoomControlButton}
                         onPress={() => applyZoom(gestureRef.current.scale - 0.5, true)}
-                        activeOpacity={0.8}
+                        accessibilityRole="button"
                     >
-                        <Ionicons name="remove" size={20} color="#ffffff" />
-                    </TouchableOpacity>
+                        <Ionicons name="remove" size={20} color="#F8F5F6" />
+                    </Pressable>
 
-                    <TouchableOpacity
+                    <Pressable
                         style={styles.zoomResetBadge}
                         onPress={() => applyZoom(1, true)}
-                        activeOpacity={0.8}
+                        accessibilityRole="button"
                     >
                         <Text style={styles.zoomResetText}>{Math.round(zoomLevel * 100)}%</Text>
-                    </TouchableOpacity>
+                    </Pressable>
 
-                    <TouchableOpacity
+                    <Pressable
                         style={styles.zoomControlButton}
                         onPress={() => applyZoom(gestureRef.current.scale + 0.5, true)}
-                        activeOpacity={0.8}
+                        accessibilityRole="button"
                     >
-                        <Ionicons name="add" size={20} color="#ffffff" />
-                    </TouchableOpacity>
+                        <Ionicons name="add" size={20} color="#F8F5F6" />
+                    </Pressable>
                 </View>
             </View>
         </Modal>
@@ -228,10 +227,10 @@ function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
 }
 
 export default function ExpenseDetailScreen({ route, navigation }) {
-    const { colors, isDark } = useTheme();
-    const styles = useMemo(() => createStyles(colors), [colors]);
+    const { colors, isDark, radii } = useTheme();
+    const styles = useMemo(() => createStyles(colors, radii), [colors, radii]);
     const { id } = route?.params || {};
-    const { expenses, removeExpense } = useExpenses();
+    const { expenses, removeExpense, categories } = useExpenses();
     const [isImageModalVisible, setIsImageModalVisible] = useState(false);
 
     const expense = (expenses || []).find((e) => String(e.id) === String(id));
@@ -239,364 +238,433 @@ export default function ExpenseDetailScreen({ route, navigation }) {
     const handleDelete = () => {
         if (!expense) return;
 
-        Alert.alert(
-            'Eliminar Gasto',
-            '¿Estás seguro de que querés eliminar este gasto? Esta acción no se puede deshacer.',
-            [
-                { text: 'Cancelar', style: 'cancel' },
-                {
-                    text: 'Eliminar',
-                    style: 'destructive',
-                    onPress: () => {
-                        removeExpense(expense.id);
-                        if (navigation && navigation.goBack) {
-                            navigation.goBack();
-                        }
-                    },
-                },
-            ]
+        confirmDeleteExpense(
+            expense.title,
+            () => {
+                removeExpense(expense.id);
+                if (navigation && navigation.goBack) {
+                    navigation.goBack();
+                }
+            },
+            '¿Seguro que querés eliminar este registro? Esta acción no se puede deshacer.'
         );
     };
 
     if (!expense) {
         return (
-            <View style={styles.notFoundContainer}>
+            <AppBackground style={styles.notFoundContainer}>
                 <Text style={styles.notFoundTitle}>Gasto no encontrado</Text>
                 <Text style={styles.notFoundText}>
-                    No encontramos el gasto con identificador #{id}. Es posible que haya sido eliminado.
+                    Es posible que este registro ya haya sido eliminado.
                 </Text>
-                <TouchableOpacity
+                <Pressable
                     style={styles.backButton}
                     onPress={() => navigation && navigation.goBack && navigation.goBack()}
+                    accessibilityRole="button"
                 >
-                    <Text style={styles.backButtonText}>Volver al Listado</Text>
-                </TouchableOpacity>
-            </View>
+                    <Text style={styles.backButtonText}>Volver al listado</Text>
+                </Pressable>
+            </AppBackground>
         );
     }
 
-    const title = expense.title || expense.descripcion;
-    const amount = Number(expense.amount ?? expense.monto ?? 0);
-    const category = expense.category || expense.categoria || 'Alimentación';
-    const notes = expense.notes ?? expense.notas;
-    const createdAt = expense.createdAt || expense.fecha;
+    const title = expense.title;
+    const amount = Number(expense.amount ?? 0);
+    const category = expense.category || 'Alimentación';
+    const notes = expense.notes;
+    const createdAt = expense.createdAt;
     const detailReceiptUrl = getReceiptDetailUrl(expense.receiptUrl);
-    const categoryTheme = getCategoryTheme(category, isDark);
+    const categoryTheme = getCategoryTheme(category, isDark, categories);
 
     return (
-        <ScrollView contentContainerStyle={styles.container}>
-            <View style={styles.card}>
-                <View style={[styles.categoryBadge, { backgroundColor: categoryTheme.bg, borderColor: categoryTheme.border }]}>
-                    <Text style={[styles.categoryBadgeText, { color: categoryTheme.text }]}>
-                        {category}
+        <AppBackground>
+            <ScrollView
+                style={styles.screen}
+                contentContainerStyle={styles.container}
+                showsVerticalScrollIndicator={false}
+            >
+                <View style={styles.card}>
+                    <View style={[styles.categoryPill, { backgroundColor: categoryTheme.bg }]}>
+                        <Ionicons name={categoryTheme.icon} size={15} color={categoryTheme.text} />
+                        <Text style={[styles.categoryPillText, { color: categoryTheme.text }]}>
+                            {category}
+                        </Text>
+                    </View>
+
+                    <Text style={styles.title}>{title}</Text>
+                    <Text
+                        style={styles.amount}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.65}
+                    >
+                        {formatCurrency(amount)}
                     </Text>
+
+                    <View style={styles.divider} />
+
+                    <View style={styles.row}>
+                        <Text style={styles.label}>Fecha</Text>
+                        <Text style={styles.value}>
+                            {createdAt
+                                ? new Date(createdAt).toLocaleDateString('es-AR', {
+                                      day: 'numeric',
+                                      month: 'long',
+                                      year: 'numeric',
+                                  })
+                                : 'Sin fecha'}
+                        </Text>
+                    </View>
+
+                    <View style={styles.row}>
+                        <Text style={styles.label}>Estado</Text>
+                        <View style={styles.statusInline}>
+                            <Ionicons
+                                name={
+                                    expense.hasPendingWrites
+                                        ? 'cloud-offline-outline'
+                                        : 'checkmark-circle-outline'
+                                }
+                                size={16}
+                                color={expense.hasPendingWrites ? colors.warning : colors.success}
+                            />
+                            <Text
+                                style={[
+                                    styles.statusValue,
+                                    {
+                                        color: expense.hasPendingWrites
+                                            ? colors.warning
+                                            : colors.success,
+                                    },
+                                ]}
+                            >
+                                {expense.hasPendingWrites ? 'Sin enviar' : 'Guardado en la nube'}
+                            </Text>
+                        </View>
+                    </View>
+
+                    <View style={styles.notesContainer}>
+                        <Text style={styles.label}>Notas</Text>
+                        <Text style={styles.notesText}>
+                            {notes && notes.trim() ? notes : 'Sin notas adicionales.'}
+                        </Text>
+                    </View>
+
+                    {detailReceiptUrl ? (
+                        <View style={styles.receiptContainer}>
+                            <View style={styles.receiptHeaderRow}>
+                                <Text style={styles.label}>Comprobante</Text>
+                                <Text style={styles.zoomHint}>Tocá para ampliar</Text>
+                            </View>
+                            <Pressable
+                                onPress={() => setIsImageModalVisible(true)}
+                                accessibilityRole="button"
+                                style={({ pressed }) => [pressed && { opacity: 0.85 }]}
+                            >
+                                <Image
+                                    source={{ uri: detailReceiptUrl }}
+                                    style={styles.receiptImage}
+                                    resizeMode="contain"
+                                />
+                            </Pressable>
+                        </View>
+                    ) : null}
                 </View>
 
-                <Text style={styles.title}>{title}</Text>
-                <Text style={styles.amount}>-${amount.toLocaleString('es-AR')}</Text>
+                <View style={styles.actionsGroup}>
+                    <Pressable
+                        style={({ pressed }) => [
+                            styles.editButton,
+                            pressed && styles.editButtonPressed,
+                        ]}
+                        onPress={() =>
+                            navigation.navigate('NewExpenseModal', { expenseId: expense.id })
+                        }
+                        accessibilityRole="button"
+                    >
+                        <Ionicons name="create-outline" size={18} color={colors.onPrimary} />
+                        <Text style={styles.editButtonText}>Editar gasto</Text>
+                    </Pressable>
 
-                <View style={styles.divider} />
-
-                <View style={styles.row}>
-                    <Text style={styles.label}>Estado:</Text>
-                    <Text style={[styles.value, { color: expense.hasPendingWrites ? colors.warning : colors.success }]}>
-                        {expense.hasPendingWrites ? 'Pendiente de sincronizar (Offline)' : 'Sincronizado en Firestore'}
-                    </Text>
-                </View>
-
-                <View style={styles.row}>
-                    <Text style={styles.label}>Fecha:</Text>
-                    <Text style={styles.value}>
-                        {createdAt ? new Date(createdAt).toLocaleDateString('es-AR') : 'Sin fecha'}
-                    </Text>
-                </View>
-
-                <View style={styles.notesContainer}>
-                    <Text style={styles.label}>Notas:</Text>
-                    <Text style={styles.notesText}>
-                        {notes && notes.trim() ? notes : 'Sin notas registradas.'}
-                    </Text>
+                    <Pressable
+                        style={({ pressed }) => [
+                            styles.deleteButton,
+                            pressed && { opacity: 0.8 },
+                        ]}
+                        onPress={handleDelete}
+                        accessibilityRole="button"
+                    >
+                        <Ionicons name="trash-outline" size={17} color={colors.danger} />
+                        <Text style={styles.deleteButtonText}>Eliminar gasto</Text>
+                    </Pressable>
                 </View>
 
                 {detailReceiptUrl ? (
-                    <View style={styles.receiptContainer}>
-                        <View style={styles.receiptHeaderRow}>
-                            <Text style={styles.label}>Comprobante:</Text>
-                            <Text style={styles.zoomHint}>Tocá para ampliar</Text>
-                        </View>
-                        <TouchableOpacity
-                            activeOpacity={0.85}
-                            onPress={() => setIsImageModalVisible(true)}
-                        >
-                            <Image
-                                source={{ uri: detailReceiptUrl }}
-                                style={styles.receiptImage}
-                                resizeMode="contain"
-                            />
-                        </TouchableOpacity>
-                    </View>
+                    <ZoomableReceiptModal
+                        visible={isImageModalVisible}
+                        imageUrl={detailReceiptUrl}
+                        onClose={() => setIsImageModalVisible(false)}
+                    />
                 ) : null}
-
-                <TouchableOpacity
-                    style={styles.editButton}
-                    onPress={() => navigation.navigate('NewExpenseModal', { expenseId: expense.id })}
-                    activeOpacity={0.85}
-                >
-                    <Ionicons name="create-outline" size={18} color="#ffffff" style={{ marginRight: 6 }} />
-                    <Text style={styles.editButtonText}>Editar Gasto</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity style={styles.deleteButton} onPress={handleDelete}>
-                    <Text style={styles.deleteButtonText}>Eliminar Gasto</Text>
-                </TouchableOpacity>
-            </View>
-
-            {detailReceiptUrl ? (
-                <ZoomableReceiptModal
-                    visible={isImageModalVisible}
-                    imageUrl={detailReceiptUrl}
-                    onClose={() => setIsImageModalVisible(false)}
-                />
-            ) : null}
-        </ScrollView>
+            </ScrollView>
+        </AppBackground>
     );
 }
 
-const createStyles = (colors) => StyleSheet.create({
-    container: {
-        flexGrow: 1,
-        backgroundColor: colors.background,
-        padding: 20,
-        justifyContent: 'center',
-    },
-    card: {
-        backgroundColor: colors.card,
-        borderRadius: 16,
-        padding: 24,
-        alignItems: 'center',
-        borderWidth: 1,
-        borderColor: colors.border,
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.06,
-        shadowRadius: 6,
-        elevation: 3,
-    },
-    categoryBadge: {
-        paddingVertical: 6,
-        paddingHorizontal: 14,
-        borderRadius: 12,
-        borderWidth: 1,
-        marginBottom: 12,
-    },
-    categoryBadgeText: {
-        fontSize: 13,
-        fontWeight: '700',
-    },
-    title: {
-        fontSize: 24,
-        fontWeight: '800',
-        color: colors.text,
-        textAlign: 'center',
-        marginBottom: 8,
-    },
-    amount: {
-        fontSize: 32,
-        fontWeight: '800',
-        color: colors.expense,
-        marginBottom: 16,
-    },
-    divider: {
-        width: '100%',
-        height: 1,
-        backgroundColor: colors.surfaceAlt,
-        marginVertical: 16,
-    },
-    row: {
-        width: '100%',
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        marginBottom: 12,
-    },
-    label: {
-        fontSize: 14,
-        fontWeight: '600',
-        color: colors.textMuted,
-    },
-    value: {
-        fontSize: 14,
-        fontWeight: '700',
-        color: colors.text,
-    },
-    notesContainer: {
-        width: '100%',
-        marginTop: 4,
-        marginBottom: 20,
-    },
-    notesText: {
-        fontSize: 14,
-        color: colors.textSecondary,
-        marginTop: 6,
-        backgroundColor: colors.background,
-        padding: 10,
-        borderRadius: 8,
-        borderWidth: 1,
-        borderColor: colors.border,
-    },
-    receiptContainer: {
-        width: '100%',
-        marginBottom: 20,
-    },
-    receiptHeaderRow: {
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-    },
-    zoomHint: {
-        fontSize: 12,
-        color: colors.textMuted,
-        fontWeight: '500',
-    },
-    receiptImage: {
-        width: '100%',
-        height: 260,
-        marginTop: 8,
-        borderRadius: 12,
-        backgroundColor: colors.background,
-        borderWidth: 1,
-        borderColor: colors.border,
-    },
-    modalBackdrop: {
-        flex: 1,
-        backgroundColor: 'rgba(15, 23, 42, 0.95)',
-        justifyContent: 'space-between',
-    },
-    modalTopBar: {
-        paddingTop: 54,
-        paddingHorizontal: 18,
-        paddingBottom: 10,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        zIndex: 10,
-    },
-    modalHintText: {
-        color: '#cbd5e1',
-        fontSize: 12,
-        fontWeight: '500',
-        flex: 1,
-        marginRight: 10,
-    },
-    modalCloseButton: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        backgroundColor: 'rgba(255, 255, 255, 0.16)',
-        paddingVertical: 8,
-        paddingHorizontal: 14,
-        borderRadius: 20,
-        gap: 4,
-    },
-    modalCloseText: {
-        color: '#ffffff',
-        fontSize: 14,
-        fontWeight: '700',
-    },
-    zoomCanvas: {
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        overflow: 'hidden',
-    },
-    fullscreenImage: {
-        width: '100%',
-        height: '100%',
-    },
-    zoomControlsBar: {
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        paddingBottom: 38,
-        paddingTop: 10,
-        gap: 14,
-        zIndex: 10,
-    },
-    zoomControlButton: {
-        width: 42,
-        height: 42,
-        borderRadius: 21,
-        backgroundColor: 'rgba(255, 255, 255, 0.16)',
-        alignItems: 'center',
-        justifyContent: 'center',
-    },
-    zoomResetBadge: {
-        paddingVertical: 8,
-        paddingHorizontal: 18,
-        borderRadius: 20,
-        backgroundColor: 'rgba(255, 255, 255, 0.16)',
-    },
-    zoomResetText: {
-        color: '#ffffff',
-        fontSize: 14,
-        fontWeight: '700',
-    },
-    editButton: {
-        width: '100%',
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        backgroundColor: colors.primary,
-        paddingVertical: 14,
-        borderRadius: 10,
-        marginTop: 8,
-    },
-    editButtonText: {
-        color: '#ffffff',
-        fontWeight: '700',
-        fontSize: 15,
-    },
-    deleteButton: {
-        width: '100%',
-        backgroundColor: colors.dangerBg,
-        borderWidth: 1,
-        borderColor: colors.dangerBorder,
-        paddingVertical: 14,
-        borderRadius: 10,
-        alignItems: 'center',
-        marginTop: 8,
-    },
-    deleteButtonText: {
-        color: colors.danger,
-        fontWeight: '700',
-        fontSize: 15,
-    },
-    notFoundContainer: {
-        flex: 1,
-        backgroundColor: colors.background,
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: 24,
-    },
-    notFoundTitle: {
-        fontSize: 22,
-        fontWeight: '800',
-        color: colors.text,
-        marginBottom: 8,
-    },
-    notFoundText: {
-        fontSize: 15,
-        color: colors.textMuted,
-        textAlign: 'center',
-        marginBottom: 24,
-    },
-    backButton: {
-        backgroundColor: colors.primary,
-        paddingVertical: 12,
-        paddingHorizontal: 20,
-        borderRadius: 10,
-    },
-    backButtonText: {
-        color: '#ffffff',
-        fontWeight: '700',
-        fontSize: 14,
-    },
-});
+const createStyles = (colors, radii) =>
+    StyleSheet.create({
+        screen: {
+            flex: 1,
+        },
+        container: {
+            flexGrow: 1,
+            paddingHorizontal: 24,
+            paddingTop: 12,
+            paddingBottom: 36,
+        },
+        card: {
+            backgroundColor: colors.card,
+            borderRadius: radii.xl,
+            padding: 24,
+            alignItems: 'center',
+        },
+        categoryPill: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 6,
+            paddingVertical: 6,
+            paddingHorizontal: 13,
+            borderRadius: radii.pill,
+            marginBottom: 14,
+        },
+        categoryPillText: {
+            fontSize: 13,
+            fontWeight: '600',
+        },
+        title: {
+            fontSize: 22,
+            fontWeight: '600',
+            color: colors.text,
+            textAlign: 'center',
+            marginBottom: 6,
+            letterSpacing: -0.3,
+        },
+        amount: {
+            fontSize: 36,
+            fontWeight: '700',
+            color: colors.text,
+            letterSpacing: -0.9,
+            fontVariant: ['tabular-nums'],
+            marginBottom: 8,
+        },
+        divider: {
+            width: '100%',
+            height: 1,
+            backgroundColor: colors.divider,
+            marginVertical: 20,
+        },
+        row: {
+            width: '100%',
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 14,
+        },
+        label: {
+            fontSize: 13,
+            fontWeight: '500',
+            color: colors.textMuted,
+        },
+        value: {
+            fontSize: 14,
+            fontWeight: '600',
+            color: colors.text,
+        },
+        statusInline: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 5,
+        },
+        statusValue: {
+            fontSize: 14,
+            fontWeight: '600',
+        },
+        notesContainer: {
+            width: '100%',
+            marginTop: 6,
+        },
+        notesText: {
+            fontSize: 14,
+            color: colors.textSecondary,
+            lineHeight: 20,
+            marginTop: 8,
+            backgroundColor: colors.background,
+            padding: 12,
+            borderRadius: radii.md,
+        },
+        receiptContainer: {
+            width: '100%',
+            marginTop: 18,
+        },
+        receiptHeaderRow: {
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 8,
+        },
+        zoomHint: {
+            fontSize: 12,
+            color: colors.primary,
+            fontWeight: '600',
+        },
+        receiptImage: {
+            width: '100%',
+            height: 240,
+            borderRadius: radii.md,
+            backgroundColor: colors.background,
+        },
+        actionsGroup: {
+            marginTop: 18,
+            gap: 10,
+        },
+        editButton: {
+            width: '100%',
+            minHeight: 50,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            backgroundColor: colors.darkAction,
+            borderRadius: radii.pill,
+        },
+        editButtonPressed: {
+            backgroundColor: colors.darkActionPressed,
+        },
+        editButtonText: {
+            color: colors.onPrimary,
+            fontWeight: '600',
+            fontSize: 15,
+        },
+        deleteButton: {
+            width: '100%',
+            minHeight: 48,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 6,
+            backgroundColor: colors.dangerBg,
+            borderRadius: radii.pill,
+        },
+        deleteButtonText: {
+            color: colors.danger,
+            fontWeight: '600',
+            fontSize: 15,
+        },
+        notFoundContainer: {
+            flex: 1,
+            justifyContent: 'center',
+            alignItems: 'center',
+            padding: 24,
+        },
+        notFoundTitle: {
+            fontSize: 20,
+            fontWeight: '600',
+            color: colors.text,
+            marginBottom: 8,
+        },
+        notFoundText: {
+            fontSize: 14,
+            color: colors.textMuted,
+            textAlign: 'center',
+            marginBottom: 24,
+        },
+        backButton: {
+            minHeight: 46,
+            backgroundColor: colors.darkAction,
+            paddingHorizontal: 22,
+            borderRadius: radii.pill,
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        backButtonText: {
+            color: colors.onPrimary,
+            fontWeight: '600',
+            fontSize: 14,
+        },
+        modalBackdrop: {
+            flex: 1,
+            backgroundColor: 'rgba(20, 16, 18, 0.96)',
+            justifyContent: 'space-between',
+        },
+        modalTopBar: {
+            paddingTop: 56,
+            paddingHorizontal: 20,
+            paddingBottom: 10,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            zIndex: 10,
+        },
+        modalHintText: {
+            color: '#D8CFD3',
+            fontSize: 12,
+            fontWeight: '500',
+            flex: 1,
+            marginRight: 10,
+        },
+        modalCloseButton: {
+            minHeight: 40,
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: 'rgba(255, 255, 255, 0.16)',
+            paddingHorizontal: 14,
+            borderRadius: radii.pill,
+            gap: 4,
+        },
+        modalCloseText: {
+            color: '#F8F5F6',
+            fontSize: 14,
+            fontWeight: '600',
+        },
+        zoomCanvas: {
+            flex: 1,
+            justifyContent: 'center',
+            alignItems: 'center',
+            overflow: 'hidden',
+        },
+        fullscreenImage: {
+            width: '100%',
+            height: '100%',
+        },
+        zoomControlsBar: {
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            paddingBottom: 40,
+            paddingTop: 10,
+            gap: 14,
+            zIndex: 10,
+        },
+        zoomControlButton: {
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            backgroundColor: 'rgba(255, 255, 255, 0.16)',
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        zoomResetBadge: {
+            minHeight: 40,
+            paddingHorizontal: 18,
+            borderRadius: radii.pill,
+            backgroundColor: 'rgba(255, 255, 255, 0.16)',
+            alignItems: 'center',
+            justifyContent: 'center',
+        },
+        zoomResetText: {
+            color: '#F8F5F6',
+            fontSize: 14,
+            fontWeight: '600',
+            fontVariant: ['tabular-nums'],
+        },
+    });

@@ -1,15 +1,17 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { View, ActivityIndicator, StyleSheet, Appearance, AppState, Platform } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, Appearance, AppState, Platform, Modal } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import * as LocalAuthentication from 'expo-local-authentication';
 import { ExpensesProvider, useExpenses } from './src/context/ExpensesContext';
 import { useTheme } from './src/theme/theme';
 import StackNavigator from './src/navigation/StackNavigator';
 import BiometricLockScreen from './src/components/BiometricLockScreen';
+import ToastBanner from './src/components/ToastBanner';
+import { isSystemPickerActive } from './src/hooks/useReceiptPicker';
+import { authenticateWithBiometrics } from './src/services/biometrics';
 
 function MainApp() {
-    const { isLoaded, settings } = useExpenses();
+    const { isLoaded, settings, toastMessage } = useExpenses();
     const { colors, isDark } = useTheme();
     const biometricEnabled = Boolean(settings?.biometricLock) && Platform.OS !== 'web';
 
@@ -33,11 +35,7 @@ function MainApp() {
         setAuthError('');
 
         try {
-            const result = await LocalAuthentication.authenticateAsync({
-                promptMessage: 'Desbloqueá ExpenseTracker',
-                cancelLabel: 'Cancelar',
-                fallbackLabel: 'Usar código',
-            });
+            const result = await authenticateWithBiometrics('Desbloqueá Balbo Tracker');
 
             if (result.success) {
                 setIsLocked(false);
@@ -76,7 +74,8 @@ function MainApp() {
                 biometricEnabled &&
                 previousState === 'background' &&
                 nextAppState === 'active' &&
-                !isAuthenticatingRef.current
+                !isAuthenticatingRef.current &&
+                !isSystemPickerActive()
             ) {
                 setIsLocked(true);
                 authenticateUser();
@@ -95,24 +94,25 @@ function MainApp() {
         );
     }
 
-    if (isLocked) {
-        return (
-            <>
-                <StatusBar style={isDark ? 'light' : 'dark'} />
+    return (
+        <View style={styles.appContainer}>
+            <StatusBar style={isDark ? 'light' : 'dark'} />
+            <StackNavigator />
+            <ToastBanner message={toastMessage} />
+            <Modal
+                visible={isLocked}
+                animationType="fade"
+                transparent={false}
+                statusBarTranslucent
+                onRequestClose={() => {}}
+            >
                 <BiometricLockScreen
                     onUnlock={authenticateUser}
                     isAuthenticating={isAuthenticating}
                     errorMessage={authError}
                 />
-            </>
-        );
-    }
-
-    return (
-        <>
-            <StatusBar style={isDark ? 'light' : 'dark'} />
-            <StackNavigator />
-        </>
+            </Modal>
+        </View>
     );
 }
 
@@ -127,6 +127,9 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+    appContainer: {
+        flex: 1,
+    },
     loadingContainer: {
         flex: 1,
         justifyContent: 'center',

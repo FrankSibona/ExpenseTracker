@@ -6,28 +6,20 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 const MAX_WIDTH = 1200;
 const JPEG_QUALITY = 0.6;
 
-async function getFileSizeKB(uri) {
-  try {
-    const response = await fetch(uri);
-    const bytes =
-      typeof response.bytes === 'function'
-        ? await response.bytes()
-        : new Uint8Array(await response.arrayBuffer());
-    return (bytes.byteLength / 1024).toFixed(1);
-  } catch {
-    return null;
-  }
+// Evita que el bloqueo en segundo plano se dispare mientras está abierta la cámara o galería del sistema
+let systemPickerActive = false;
+export function isSystemPickerActive() {
+  return systemPickerActive;
 }
 
 export function useReceiptPicker() {
   const [receiptUri, setReceiptUri] = useState(null);
+  const [receiptBase64, setReceiptBase64] = useState(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
   const optimizeImage = async (asset) => {
     setIsProcessing(true);
     try {
-      const originalSize = await getFileSizeKB(asset.uri);
-
       const context = ImageManipulator.manipulate(asset.uri);
       // Redimensionar sólo si el ancho original supera los 1200 px
       if (asset.width && asset.width > MAX_WIDTH) {
@@ -37,15 +29,11 @@ export function useReceiptPicker() {
       const manipulated = await rendered.saveAsync({
         compress: JPEG_QUALITY,
         format: SaveFormat.JPEG,
+        base64: true,
       });
 
-      const optimizedSize = await getFileSizeKB(manipulated.uri);
-
-      console.log(
-        `[Comprobante] Original: ${asset.width}px (${originalSize ?? '?'} KB) -> Optimizado: ${manipulated.width}px (${optimizedSize ?? '?'} KB)`
-      );
-
       setReceiptUri(manipulated.uri);
+      setReceiptBase64(manipulated.base64 || null);
     } catch (error) {
       console.error('Error al optimizar la imagen:', error);
       Alert.alert('Error', 'No se pudo procesar la imagen seleccionada.');
@@ -55,20 +43,27 @@ export function useReceiptPicker() {
   };
 
   const launchGallery = async () => {
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 1,
-    });
+    systemPickerActive = true;
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        quality: 1,
+      });
 
-    if (!result.canceled && result.assets?.length > 0) {
-      await optimizeImage(result.assets[0]);
+      if (!result.canceled && result.assets?.length > 0) {
+        await optimizeImage(result.assets[0]);
+      }
+    } finally {
+      setTimeout(() => {
+        systemPickerActive = false;
+      }, 1500);
     }
   };
 
   const showPermissionDeniedAlert = () => {
     Alert.alert(
       'Permiso de cámara denegado',
-      'No tenemos acceso a la cámara. Podés habilitarlo desde la configuración de Expo Go en tu teléfono o elegir una foto desde tu galería.',
+      'No tenemos acceso a la cámara. Podés habilitarlo desde la configuración en tu teléfono o elegir una foto desde tu galería.',
       [
         { text: 'Usar galería', onPress: launchGallery },
         { text: 'Abrir ajustes', onPress: () => Linking.openSettings() },
@@ -78,13 +73,20 @@ export function useReceiptPicker() {
   };
 
   const openCamera = async () => {
-    const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ['images'],
-      quality: 1,
-    });
+    systemPickerActive = true;
+    try {
+      const result = await ImagePicker.launchCameraAsync({
+        mediaTypes: ['images'],
+        quality: 1,
+      });
 
-    if (!result.canceled && result.assets?.length > 0) {
-      await optimizeImage(result.assets[0]);
+      if (!result.canceled && result.assets?.length > 0) {
+        await optimizeImage(result.assets[0]);
+      }
+    } finally {
+      setTimeout(() => {
+        systemPickerActive = false;
+      }, 1500);
     }
   };
 
@@ -126,10 +128,12 @@ export function useReceiptPicker() {
 
   const clearReceipt = () => {
     setReceiptUri(null);
+    setReceiptBase64(null);
   };
 
   return {
     receiptUri,
+    receiptBase64,
     isProcessing,
     takePhoto,
     pickFromGallery: launchGallery,
