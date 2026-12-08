@@ -1,3 +1,0 @@
-# SPA fallback: todas las rutas sirven index.html con status 200
-# Necesario para React Router: /expenses/:id no existe como archivo real
-/* /index.html 200
