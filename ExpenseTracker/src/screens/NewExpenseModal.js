@@ -231,7 +231,7 @@ export default function NewExpenseModal({ navigation, route }) {
         if (receiptUri) {
             setIsUploading(true);
             try {
-                const uploadedUrl = await uploadReceipt(receiptUri);
+                const uploadedUrl = await uploadReceipt(receiptUri, receiptBase64);
                 finalizarGuardado(nombreLimpio, montoNumerico, uploadedUrl);
             } catch (error) {
                 console.error('Error al subir comprobante:', error);

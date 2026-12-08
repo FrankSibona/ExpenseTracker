@@ -1,35 +1,31 @@
 import { Platform } from 'react-native';
+import { File } from 'expo-file-system';
 
 const CLOUD_NAME = process.env.EXPO_PUBLIC_CLOUDINARY_CLOUD_NAME;
 const UPLOAD_PRESET = process.env.EXPO_PUBLIC_CLOUDINARY_UPLOAD_PRESET;
 
-export async function uploadReceipt(imageUri) {
+export async function uploadReceipt(imageUri, base64Data = null) {
   if (!CLOUD_NAME || !UPLOAD_PRESET) {
     throw new Error('Faltan configurar las variables de entorno de Cloudinary.');
   }
 
   const formData = new FormData();
 
-  if (imageUri.startsWith('http://') || imageUri.startsWith('https://')) {
+  if (base64Data) {
+    // Cloudinary acepta la imagen como data URI en texto: evita enviar un binario
+    // por FormData, que es lo que fallaba con expo/fetch en Android.
+    formData.append('file', `data:image/jpeg;base64,${base64Data}`);
+  } else if (imageUri.startsWith('http://') || imageUri.startsWith('https://')) {
     formData.append('file', imageUri);
-  } else {
-    // En Expo SDK 58+, global fetch usa expo/fetch (WinterCG), que no admite { uri, type, name }
-    // sino un objeto compatible con File/Blob que provea sus bytes.
+  } else if (Platform.OS === 'web') {
     const localResponse = await fetch(imageUri);
-    const fileBytes =
-      typeof localResponse.bytes === 'function'
-        ? await localResponse.bytes()
-        : new Uint8Array(await localResponse.arrayBuffer());
-
-    if (Platform.OS === 'web') {
-      formData.append('file', new Blob([fileBytes], { type: 'image/jpeg' }), 'receipt.jpg');
-    } else {
-      formData.append('file', {
-        name: 'receipt.jpg',
-        type: 'image/jpeg',
-        bytes: async () => fileBytes,
-      });
-    }
+    const blob = await localResponse.blob();
+    formData.append('file', blob, 'receipt.jpg');
+  } else {
+    // En Expo SDK 58 el fetch global de Android/iOS es expo/fetch (WinterCG), que no
+    // acepta el objeto { uri, type, name } de React Native. Según la documentación,
+    // el archivo local se envía como un File de expo-file-system (implementa Blob).
+    formData.append('file', new File(imageUri));
   }
 
   formData.append('upload_preset', UPLOAD_PRESET);
