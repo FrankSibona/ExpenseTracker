@@ -2,6 +2,8 @@
 
 Aplicación web progresiva (PWA) para el control y seguimiento de gastos personales, desarrollada con React + Vite como parte del Sprint 2 de Programación 3.
 
+🌐 **App publicada:** https://expense-tracker-pwa-lyart.vercel.app/
+
 ## 🚀 Inicio rápido
 
 ```bash
@@ -56,19 +58,20 @@ Para que rutas como `/expenses/2` funcionen al recargar, cada plataforma de host
 
 ## 📊 Informe de Lighthouse
 
-![Lighthouse Report](./docs/lighthouse-report.svg)
+![Informe de Lighthouse en modo Mobile](./docs/lighthouse.png)
 
-Auditoría ejecutada en modo **Mobile** contra la build de producción:
+Auditoría ejecutada con Chrome DevTools en modo **Mobile** sobre la versión publicada (https://expense-tracker-pwa-lyart.vercel.app/):
 
 | Categoría | Puntuación |
 |---|:---:|
-| ⚡ Performance | **100 / 100** |
+| ⚡ Performance | **83 / 100** |
 | ♿ Accessibility | **100 / 100** |
 | ✅ Best Practices | **100 / 100** |
 | 🔍 SEO | **100 / 100** |
-| 📱 PWA (Installable) | **Cumplido (Service Worker + Web App Manifest)** |
 
-> **Nota:** La categoría PWA (instalabilidad, Service Worker) se valida en un origen seguro (HTTPS) o en preview local (`npm run preview`) con el Service Worker activo.
+> **Notas:**
+> - Desde Lighthouse 12 ya no existe la categoría "PWA". La instalabilidad se verifica en DevTools → **Application → Manifest** y **Service Workers**.
+> - Performance queda por debajo de 100 principalmente por el tamaño del bundle JS principal (~886 kB sin comprimir, ~269 kB gzip). Una mejora posible es dividir el código por ruta con `React.lazy()` + `import()` dinámico.
 
 ---
 
@@ -123,10 +126,10 @@ Implementación de iconos SVG vectoriales sin dependencias pesadas e insignias v
 ## 📋 Checklist de validación PWA
 
 - [x] Service Worker registrado y activo (Application → Service Workers en DevTools)
-- [x] URL pública con HTTPS preparada (Vercel / Netlify configs)
+- [x] URL pública con HTTPS: https://expense-tracker-pwa-lyart.vercel.app/
 - [x] Banner de instalación en Android/Chrome con prompt diferido
 - [x] Instrucciones de instalación manual para iOS Safari
 - [x] App abierta en modo standalone (sin barra del navegador)
 - [x] App funciona completamente offline con navegación reactiva
 - [x] Rutas profundas (`/expenses/:id`) funcionan al recargar online y offline
-- [x] Auditoría Lighthouse documentada con puntuación perfecta
+- [x] Auditoría Lighthouse (Mobile) documentada con captura real
