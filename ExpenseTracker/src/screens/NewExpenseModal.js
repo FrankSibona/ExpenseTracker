@@ -1,3 +1,4 @@
+// Modal para crear o editar un gasto: incluye foto de comprobante, lectura automática con IA, selector de fecha y validación de límites
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
     StyleSheet,
@@ -50,12 +51,14 @@ export default function NewExpenseModal({ navigation, route }) {
     } = useExpenses();
     const activeCategories = categories && categories.length > 0 ? categories : CATEGORIES;
     const [newCatModalVisible, setNewCatModalVisible] = useState(false);
+    // Si recibe expenseId por parámetros, entra en modo edición cargando ese gasto
     const editingId = route?.params?.expenseId;
     const editingExpense = editingId
         ? (expenses || []).find((e) => String(e.id) === String(editingId))
         : null;
     const isEditing = Boolean(editingExpense);
 
+    // Hook para sacar foto o elegir de galería y optimizar la imagen
     const {
         receiptUri,
         receiptBase64,
@@ -65,6 +68,7 @@ export default function NewExpenseModal({ navigation, route }) {
         clearReceipt,
     } = useReceiptPicker();
 
+    // Estados del formulario (precargados si estamos editando)
     const [nombre, setNombre] = useState(editingExpense?.title ?? '');
     const [monto, setMonto] = useState(
         editingExpense ? numberToFormattedInput(editingExpense.amount) : ''
@@ -81,19 +85,20 @@ export default function NewExpenseModal({ navigation, route }) {
         return new Date();
     }, [editingExpense?.createdAt]);
     const [selectedDate, setSelectedDate] = useState(initialDate);
-    const [datePickerVisible, setDatePickerVisible] = useState(false);
+    const [datePickerVisible, setDatePickerVisible] = useState(false); // modal del calendario
     const [existingReceiptUrl, setExistingReceiptUrl] = useState(
         editingExpense?.receiptUrl || null
     );
-    const [isUploading, setIsUploading] = useState(false);
-    const [isAnalyzing, setIsAnalyzing] = useState(false);
-    const [aiMessage, setAiMessage] = useState('');
-    const lastAnalyzedRef = useRef(null);
-    const hasManualCategoryRef = useRef(Boolean(editingExpense));
-    const hasManualDateRef = useRef(Boolean(editingExpense));
+    const [isUploading, setIsUploading] = useState(false); // true mientras sube la foto a Cloudinary
+    const [isAnalyzing, setIsAnalyzing] = useState(false); // true mientras Gemini analiza el ticket
+    const [aiMessage, setAiMessage] = useState(''); // feedback del análisis con IA
+    const lastAnalyzedRef = useRef(null); // evita analizar dos veces la misma imagen
+    const hasManualCategoryRef = useRef(Boolean(editingExpense)); // evita que la IA pise una categoría elegida a mano
+    const hasManualDateRef = useRef(Boolean(editingExpense)); // evita que la IA pise una fecha elegida a mano
 
     const isBusy = isProcessing || isUploading || isAnalyzing;
 
+    // Envía la imagen Base64 a Gemini y autocompleta los campos vacíos (o todos si overwriteExisting=true)
     const analizarComprobante = async (base64Data, overwriteExisting = false) => {
         if (!base64Data || !isReceiptAiConfigured()) return;
 
@@ -147,6 +152,7 @@ export default function NewExpenseModal({ navigation, route }) {
         }
     };
 
+    // Cuando llega una foto nueva en Base64, dispara el análisis automático con IA
     useEffect(() => {
         if (!receiptBase64) {
             lastAnalyzedRef.current = null;
@@ -158,6 +164,7 @@ export default function NewExpenseModal({ navigation, route }) {
         analizarComprobante(receiptBase64, false);
     }, [receiptBase64]);
 
+    // Guarda el gasto en Firestore, verifica si superó el límite mensual de la categoría y cierra el modal
     const finalizarGuardado = (nombreLimpio, montoNumerico, receiptUrl = null) => {
         const payload = {
             title: nombreLimpio,
@@ -207,6 +214,7 @@ export default function NewExpenseModal({ navigation, route }) {
         ]);
     };
 
+    // Valida los campos obligatorios, sube el comprobante a Cloudinary si hay foto nueva y guarda el gasto
     const handleGuardar = async () => {
         const nombreLimpio = nombre.trim();
         const montoNumerico = parseFormattedAmount(monto);

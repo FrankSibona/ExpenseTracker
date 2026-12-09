@@ -1,3 +1,4 @@
+// Pantalla de Ajustes: permite administrar categorías, activar modo oscuro y configurar el bloqueo biométrico
 import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View, Switch, ScrollView, Alert, Platform, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,19 +9,23 @@ import { isBiometricConfigured, authenticateWithBiometrics } from '../services/b
 import AppBackground from '../components/AppBackground';
 
 export default function SettingsScreen({ navigation }) {
+    // Obtiene el tema activo y memoriza los estilos
     const { colors, spacing, radii, typography } = useTheme();
     const styles = useMemo(
         () => createStyles(colors, spacing, radii, typography),
         [colors, spacing, radii, typography]
     );
 
+    // Lee ajustes y categorías desde el contexto global
     const { settings, updateSettings, categories } = useExpenses();
-    const [isCheckingBiometrics, setIsCheckingBiometrics] = useState(false);
+    const [isCheckingBiometrics, setIsCheckingBiometrics] = useState(false); // bloquea el switch mientras verifica huella/PIN
 
+    // Alterna entre modo claro y modo oscuro
     const handleToggleDarkMode = (val) => {
         updateSettings((prev) => ({ ...prev, darkMode: val }));
     };
 
+    // Activa o desactiva el bloqueo biométrico pidiendo siempre validar identidad
     const handleToggleBiometricLock = async (val) => {
         if (Platform.OS === 'web') {
             Alert.alert(
@@ -33,6 +38,7 @@ export default function SettingsScreen({ navigation }) {
         setIsCheckingBiometrics(true);
         try {
             if (!val) {
+                // Al desactivar, pide huella/PIN si el dispositivo tiene seguridad configurada
                 const configured = await isBiometricConfigured();
                 if (!configured) {
                     updateSettings((prev) => ({ ...prev, biometricLock: false }));
@@ -48,6 +54,7 @@ export default function SettingsScreen({ navigation }) {
                 return;
             }
 
+            // Al activar, verifica que el teléfono tenga huella, rostro o PIN configurado
             const configured = await isBiometricConfigured();
             if (!configured) {
                 Alert.alert(
@@ -57,6 +64,7 @@ export default function SettingsScreen({ navigation }) {
                 return;
             }
 
+            // Solicita autenticación para confirmar la activación
             const result = await authenticateWithBiometrics(
                 'Confirmá tu identidad para activar el bloqueo'
             );

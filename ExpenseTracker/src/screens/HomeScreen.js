@@ -1,3 +1,4 @@
+// Pantalla de Inicio: muestra el resumen del mes actual, comparación con el mes anterior, distribución por categoría y últimos movimientos
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,15 +20,16 @@ export default function HomeScreen({ navigation }) {
     );
 
     const { expenses, categories, removeExpense } = useExpenses();
-    const [showAllCategories, setShowAllCategories] = useState(false);
-    const [hideAmounts, setHideAmounts] = useState(false);
+    const [showAllCategories, setShowAllCategories] = useState(false); // expande o contrae la lista de categorías
+    const [hideAmounts, setHideAmounts] = useState(false); // modo privacidad (oculta los montos con el ojo)
     const listaGastos = expenses || [];
 
+    // Calcula totales del mes actual, mes anterior, cantidad de movimientos, recientes y distribución por categoría
     const { totalMesActual, totalMesAnterior, cantidadMesActual, recientes, breakdown } = useMemo(() => {
         const now = new Date();
         const currentMonth = now.getMonth();
         const currentYear = now.getFullYear();
-        const prevMonthDate = new Date(currentYear, currentMonth - 1, 1);
+        const prevMonthDate = new Date(currentYear, currentMonth - 1, 1); // maneja automáticamente enero -> diciembre del año anterior
         const prevMonth = prevMonthDate.getMonth();
         const prevYear = prevMonthDate.getFullYear();
 
@@ -36,6 +38,7 @@ export default function HomeScreen({ navigation }) {
         let countMesActual = 0;
         const monthSumsByCat = {};
 
+        // Recorre todos los gastos y acumula los del mes actual y del mes anterior
         for (const item of listaGastos) {
             const amount = Number(item.amount ?? 0);
             const catName = item.category || 'Otros';
@@ -52,6 +55,7 @@ export default function HomeScreen({ navigation }) {
             }
         }
 
+        // Ordena las categorías del mes actual de mayor a menor gasto
         const rawEntries = Object.entries(monthSumsByCat)
             .filter(([, value]) => value > 0)
             .sort((a, b) => b[1] - a[1]);
@@ -86,11 +90,12 @@ export default function HomeScreen({ navigation }) {
             totalMesActual: mes,
             totalMesAnterior: mesAnterior,
             cantidadMesActual: countMesActual,
-            recientes: listaGastos.slice(0, 3),
+            recientes: listaGastos.slice(0, 3), // últimos 3 movimientos registrados
             breakdown: sortedBreakdown,
         };
     }, [listaGastos, isDark, categories]);
 
+    // Nombres dinámicos del mes actual y del mes anterior en minúscula
     const { currentMonthLabel, prevMonthLabel } = useMemo(() => {
         const now = new Date();
         const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);

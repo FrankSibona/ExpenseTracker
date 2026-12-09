@@ -1,3 +1,4 @@
+// muestra toda la información del gasto, comprobante ampliable con zoom y acciones de editar/eliminar
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import {
     StyleSheet,
@@ -21,6 +22,7 @@ import AppBackground from '../components/AppBackground';
 import { formatCurrency } from '../utils/amountFormat';
 import { confirmDeleteExpense } from '../utils/expenseHelpers';
 
+// Modal de visor de comprobante en pantalla completa con gestos de pellizco (pinch), doble toque y arrastre
 function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
     const { colors, radii } = useTheme();
     const styles = useMemo(() => createStyles(colors, radii), [colors, radii]);
@@ -226,15 +228,18 @@ function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
     );
 }
 
+// Pantalla principal de detalle para un gasto específico recibido por route.params.id
 export default function ExpenseDetailScreen({ route, navigation }) {
     const { colors, isDark, radii } = useTheme();
     const styles = useMemo(() => createStyles(colors, radii), [colors, radii]);
-    const { id } = route?.params || {};
+    const { id } = route?.params || {}; // ID del gasto seleccionado
     const { expenses, removeExpense, categories } = useExpenses();
-    const [isImageModalVisible, setIsImageModalVisible] = useState(false);
+    const [isImageModalVisible, setIsImageModalVisible] = useState(false); // controla el visor de comprobante
 
+    // Busca el gasto en la lista sincronizada del contexto
     const expense = (expenses || []).find((e) => String(e.id) === String(id));
 
+    // Pide confirmación, elimina el gasto en Firestore y vuelve a la pantalla anterior
     const handleDelete = () => {
         if (!expense) return;
 

@@ -1,4 +1,5 @@
-import React, { useRef } from 'react';
+// cada gasto en la lista de gastos
+import { useRef } from 'react'; // hook para crear referencias que persisten entre renderizados
 import {
     Animated,
     Easing,
@@ -14,46 +15,49 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
 import { useExpenses } from '../context/ExpensesContext';
 import { getCategoryTheme } from '../data/categories';
-import { getReceiptThumbnailUrl } from '../services/cloudinary';
-import { formatCurrency } from '../utils/amountFormat';
+import { getReceiptThumbnailUrl } from '../services/cloudinary'; // para obtener la miniatura de la imagen del comprobante
+import { formatCurrency } from '../utils/amountFormat'; // pasar el monto a texto
 
+// funcion para pasar la fecha a texto
 function formatShortDate(isoString) {
-    if (!isoString) return '';
-    const d = new Date(isoString);
-    if (Number.isNaN(d.getTime())) return '';
-    return d.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' });
+    if (!isoString) return ''; // si no hay fecha, no devuelve nada
+    const d = new Date(isoString); // se crea una fecha
+    if (Number.isNaN(d.getTime())) return ''; // si no es una fecha valida, no devuelve nada
+    return d.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }); // devuelve la fecha en formato texto
 }
 
+// funcion para crear cada gasto
 export default function ExpenseItem({
-    title,
-    amount,
-    category,
-    createdAt,
-    receiptUrl,
-    hasPendingWrites,
-    grouped = false,
-    showDivider = false,
-    hideAmount = false,
-    onPress,
-    onSwipeEdit,
-    onSwipeDelete,
+    title, // nombre
+    amount, // cantidad
+    category, // categoria
+    createdAt, // fecha
+    receiptUrl, // url de la imagen del comprobante
+    hasPendingWrites, // true si el gasto tiene escrituras pendientes
+    grouped = false, // true si el gasto esta en un grupo
+    showDivider = false, // true si el gasto tiene un divisor
+    hideAmount = false, // true si el gasto no se muestra
+    onPress, // funcion para cuando se presiona el gasto
+    onSwipeEdit, // funcion cuando se desliza el gasto hacia la derecha
+    onSwipeDelete, // funcion cuando se desliza el gasto hacia la izquierda
 }) {
-    const { colors, isDark, radii, spacing } = useTheme();
-    const { categories } = useExpenses();
+    const { colors, isDark, radii, spacing } = useTheme(); // se obtienen los colores, el tema y el espaciado del tema
+    const { categories } = useExpenses(); // se obtienen las categorias del contexto de gastos
 
-    const itemTitle = title || 'Gasto';
-    const itemAmount = Number(amount ?? 0);
-    const itemCategory = category;
-    const categoryTheme = getCategoryTheme(itemCategory, isDark, categories);
-    const thumbnailUrl = getReceiptThumbnailUrl(receiptUrl);
-    const shortDate = formatShortDate(createdAt);
+    const itemTitle = title || 'Gasto'; // se obtiene el titulo del gasto
+    const itemAmount = Number(amount ?? 0); // se obtiene la cantidad del gasto
+    const itemCategory = category; // se obtiene la categoria
+    const categoryTheme = getCategoryTheme(itemCategory, isDark, categories); // se obtiene el tema de la categoria
+    const thumbnailUrl = getReceiptThumbnailUrl(receiptUrl); // se obtiene la miniatura de la imagen del comprobante
+    const shortDate = formatShortDate(createdAt); // se obtiene la fecha en formato texto
 
-    const swipeEnabled = Boolean(onSwipeEdit || onSwipeDelete);
-    const translateX = useRef(new Animated.Value(0)).current;
-    const isSwipingRef = useRef(false);
-    const handlersRef = useRef({ onSwipeEdit, onSwipeDelete });
-    handlersRef.current = { onSwipeEdit, onSwipeDelete };
+    const swipeEnabled = Boolean(onSwipeEdit || onSwipeDelete); // true si se puede deslizar el gasto
+    const translateX = useRef(new Animated.Value(0)).current; // valor de la animacion
+    const isSwipingRef = useRef(false); // true si se esta deslizando el gasto
+    const handlersRef = useRef({ onSwipeEdit, onSwipeDelete }); // para manejar la animacion
+    handlersRef.current = { onSwipeEdit, onSwipeDelete }; // mantiene actualizadas las funciones de swipe sin recrear PanResponder
 
+    // funcion para resetear el swipe
     const resetSwipe = () => {
         Animated.timing(translateX, {
             toValue: 0,
@@ -65,6 +69,7 @@ export default function ExpenseItem({
         });
     };
 
+    // creacion de un pan responder para detectar el movimiento del swipe
     const panResponder = useRef(
         PanResponder.create({
             onMoveShouldSetPanResponderCapture: (_, gs) => {
@@ -100,10 +105,10 @@ export default function ExpenseItem({
     const content = (
         <View
             style={[
-                grouped
+                grouped // si el gasto esta en un grupo, se aplica el estilo groupedRow
                     ? [styles.groupedRow, { paddingHorizontal: spacing.lg }]
                     : [
-                          styles.card,
+                          styles.card, // si no, se aplica el estilo card
                           {
                               backgroundColor: colors.card,
                               paddingHorizontal: spacing.lg,
