@@ -1,5 +1,5 @@
-// Pantalla de Categorías: permite crear, editar, eliminar y restaurar los rubros de gastos
-import React, { useMemo, useState } from 'react';
+// Pantalla de Categorías, crear, editar, eliminar y restaurar categorias originales
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View, Pressable, ScrollView, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
@@ -9,6 +9,7 @@ import AppBackground from '../components/AppBackground';
 import CategoryFormModal from '../components/CategoryFormModal';
 import { formatCurrency } from '../utils/amountFormat';
 
+// función para gestionar categorías
 export default function ManageCategoriesScreen() {
     const { colors, isDark, spacing, radii } = useTheme();
     const styles = useMemo(
@@ -36,8 +37,8 @@ export default function ManageCategoriesScreen() {
             const cat = item.category || '';
             map[cat] = (map[cat] || 0) + 1;
         }
-        return map;
-    }, [expenses]);
+        return map; // devuelve un objeto con la cantidad de gastos por categoría
+    }, [expenses]); // se ejecuta cada vez que cambian los gastos
 
     // Abre el modal vacío para crear una categoría nueva
     const openCreate = () => {
@@ -58,6 +59,7 @@ export default function ManageCategoriesScreen() {
             return;
         }
 
+        // cuenta cuántos gastos tiene asociados cada categoría
         const usageCount = countsByCategory[cat.name] || 0;
         const message =
             usageCount > 0

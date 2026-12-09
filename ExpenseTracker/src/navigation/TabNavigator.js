@@ -20,7 +20,7 @@ const TAB_META = {
     Ajustes: { label: 'Ajustes', activeIcon: 'options', inactiveIcon: 'options-outline' },
 };
 
-// Barra flotante personalizada con forma de píldora y botón central "+"
+// Barra de acción
 function FloatingPillTabBar({ state, navigation }) {
     const insets = useSafeAreaInsets(); // margen inferior seguro del teléfono
     const { colors, isDark } = useTheme(); // paleta y modo actual
@@ -41,10 +41,10 @@ function FloatingPillTabBar({ state, navigation }) {
     // Dibuja cada botón de pestaña (Inicio, Gastos, Meses, Ajustes)
     const renderTabItem = (routeName) => {
         const routeIndex = state.routes.findIndex((r) => r.name === routeName); // busca la posición de la ruta
-        if (routeIndex === -1) return null;
-        const route = state.routes[routeIndex];
+        if (routeIndex === -1) return null; // si la ruta no existe, no se dibuja
+        const route = state.routes[routeIndex]; // ruta actual
         const isFocused = state.index === routeIndex; // true si es la pestaña actual
-        const meta = TAB_META[routeName];
+        const meta = TAB_META[routeName]; // metadatos de la pestaña
 
         // Navega a la pestaña al tocarla (si no estaba ya activa)
         const onPress = () => {
@@ -121,7 +121,7 @@ function FloatingPillTabBar({ state, navigation }) {
                         <BlurView
                             intensity={85}
                             tint={isDark ? 'dark' : 'light'}
-                            experimentalBlurMethod="dimezisBlurView"
+                            blurMethod="dimezisBlurView"
                             style={StyleSheet.absoluteFill}
                         />
                     ) : null}

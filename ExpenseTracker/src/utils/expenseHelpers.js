@@ -1,7 +1,7 @@
-// Funciones auxiliares compartidas para fechas, totales mensuales y confirmación de borrado
+// funciones para fechas, totales mensuales y confirmación de borrado
 import { Alert } from 'react-native'; // diálogo nativo de confirmación
 
-// Compara si dos fechas corresponden al mismo día, mes y año
+// Compara si dos fechas son iguales
 export function isSameDay(a, b) {
     return (
         a.getFullYear() === b.getFullYear() &&

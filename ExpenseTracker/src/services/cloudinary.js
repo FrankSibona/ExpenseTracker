@@ -1,4 +1,4 @@
-// Servicio para subir comprobantes a Cloudinary y generar URLs optimizadas
+// nube para subir comprobantes y generar URLs optimizadas
 import { Platform } from 'react-native'; // detecta si corre en Web o móvil
 
 // Variables de entorno de Cloudinary (definidas en .env)

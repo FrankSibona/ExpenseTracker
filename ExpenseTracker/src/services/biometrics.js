@@ -1,4 +1,4 @@
-// Servicio de autenticación biométrica (huella, Face ID o PIN del dispositivo)
+// autenticación biométrica (huella, Face ID o PIN del dispositivo)
 import { Platform } from 'react-native'; // detecta si corre en Android, iOS o Web
 import * as LocalAuthentication from 'expo-local-authentication'; // API nativa de biometría de Expo
 

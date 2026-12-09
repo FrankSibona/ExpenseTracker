@@ -1,5 +1,5 @@
-// Pantalla de Meses: agrupa el historial de gastos por mes y año en tarjetas desplegables tipo acordeón
-import React, { useMemo, useState } from 'react';
+// pantalla de meses, agrupa el historial de gastos por mes y año
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View, Pressable, ScrollView, LayoutAnimation } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +17,7 @@ function formatMonthTitle(year, monthIndex) {
     return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
+// función para gestionar meses
 export default function MonthsScreen({ navigation }) {
     const { colors, spacing, radii, typography } = useTheme();
     const styles = useMemo(
@@ -24,6 +25,7 @@ export default function MonthsScreen({ navigation }) {
         [colors, spacing, radii, typography]
     );
 
+    // constantes para gestionar gastos
     const { expenses, removeExpense } = useExpenses();
     const listaGastos = expenses || [];
 
@@ -31,6 +33,7 @@ export default function MonthsScreen({ navigation }) {
     const monthGroups = useMemo(() => {
         const groupsMap = new Map();
 
+        // Itera sobre cada gasto y lo agrupa por año-mes
         for (const item of listaGastos) {
             const d = item.createdAt ? new Date(item.createdAt) : new Date();
             const safeDate = Number.isNaN(d.getTime()) ? new Date() : d;
@@ -39,6 +42,7 @@ export default function MonthsScreen({ navigation }) {
             const month = safeDate.getMonth();
             const key = `${year}-${String(month + 1).padStart(2, '0')}`; // clave única YYYY-MM
 
+            // Si no existe grupo para este mes, se crea uno nuevo
             if (!groupsMap.has(key)) {
                 groupsMap.set(key, {
                     key,
@@ -60,7 +64,7 @@ export default function MonthsScreen({ navigation }) {
             if (a.year !== b.year) return b.year - a.year;
             return b.month - a.month;
         });
-    }, [listaGastos]);
+    }, [listaGastos]); // se ejecuta cada vez que cambian los gastos
 
     // Por defecto deja expandido el mes más reciente si existe
     const [expandedKey, setExpandedKey] = useState(null);

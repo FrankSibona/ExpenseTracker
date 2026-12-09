@@ -1,4 +1,4 @@
-// Utilidades para formatear y parsear montos de dinero en formato argentino (es-AR)
+// formatear y parsear montos de dinero en formato argentino (es-AR)
 
 // Formatea un texto mientras el usuario escribe: puntos de miles y coma decimal (máx. 2 decimales)
 export function formatLiveAmount(rawText) {

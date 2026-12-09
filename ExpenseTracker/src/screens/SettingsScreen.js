@@ -1,5 +1,5 @@
-// Pantalla de Ajustes: permite administrar categorías, activar modo oscuro y configurar el bloqueo biométrico
-import React, { useMemo, useState } from 'react';
+// Pantalla de ajustes, administrar categorías, modo oscuro y bloqueo biométrico
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View, Switch, ScrollView, Alert, Platform, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -35,6 +35,7 @@ export default function SettingsScreen({ navigation }) {
             return;
         }
 
+        // True mientras pedimos huella/PIN o verificamos si está configurado
         setIsCheckingBiometrics(true);
         try {
             if (!val) {
