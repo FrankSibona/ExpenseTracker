@@ -1,3 +1,4 @@
+// Pantalla de Inicio: muestra el resumen del mes actual, comparación con el mes anterior, distribución por categoría y últimos movimientos
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View, Pressable, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,97 +9,108 @@ import { getCategoryTheme } from '../data/categories';
 import ExpenseItem from '../components/ExpenseItem';
 import AppBackground from '../components/AppBackground';
 import BalboLogo from '../components/BalboLogo';
-import { formatCurrency } from '../utils/amountFormat';
-import { confirmDeleteExpense } from '../utils/expenseHelpers';
+import { formatCurrency } from '../utils/amountFormat'; // para formatear monedas
+import { confirmDeleteExpense } from '../utils/expenseHelpers'; // para confirmar la eliminación
 
+// funcion de la pantalla de inicio
 export default function HomeScreen({ navigation }) {
-    const { colors, isDark, spacing, radii, typography } = useTheme();
+    const { colors, isDark, spacing, radii, typography } = useTheme(); // hook del tema
     const styles = useMemo(
         () => createStyles(colors, spacing, radii, typography),
         [colors, spacing, radii, typography]
     );
 
+    // hook que maneja los gastos, categorías y función para eliminar
     const { expenses, categories, removeExpense } = useExpenses();
-    const [showAllCategories, setShowAllCategories] = useState(false);
-    const [hideAmounts, setHideAmounts] = useState(false);
+    const [showAllCategories, setShowAllCategories] = useState(false); // expande o contrae la lista de categorías
+    const [hideAmounts, setHideAmounts] = useState(false); // modo privacidad (oculta los montos con el ojo)
     const listaGastos = expenses || [];
 
+    // Calcula totales del mes actual, mes anterior, cantidad de movimientos, recientes y distribución por categoría
     const { totalMesActual, totalMesAnterior, cantidadMesActual, recientes, breakdown } = useMemo(() => {
-        const now = new Date();
-        const currentMonth = now.getMonth();
-        const currentYear = now.getFullYear();
-        const prevMonthDate = new Date(currentYear, currentMonth - 1, 1);
-        const prevMonth = prevMonthDate.getMonth();
-        const prevYear = prevMonthDate.getFullYear();
+        const now = new Date(); // fecha actual
+        const currentMonth = now.getMonth(); // mes actual
+        const currentYear = now.getFullYear(); // año actual
+        const prevMonthDate = new Date(currentYear, currentMonth - 1, 1); // mes anterior
+        const prevMonth = prevMonthDate.getMonth(); // mes anterior
+        const prevYear = prevMonthDate.getFullYear(); // año anterior
 
-        let mes = 0;
-        let mesAnterior = 0;
-        let countMesActual = 0;
-        const monthSumsByCat = {};
+        // variables para acumular los gastos
+        let mes = 0; // acumulador gastos mes actual
+        let mesAnterior = 0; // acumulador gastos mes anterior
+        let countMesActual = 0; // cantidad de gastos mes actual
+        const monthSumsByCat = {}; // acumulador gastos por categoría
 
+        // Recorre todos los gastos y acumula los del mes actual y del mes anterior
         for (const item of listaGastos) {
             const amount = Number(item.amount ?? 0);
             const catName = item.category || 'Otros';
 
+            // Verifica que el gasto tenga fecha antes de procesarlo
             if (item.createdAt) {
-                const d = new Date(item.createdAt);
+                const d = new Date(item.createdAt); // Convierte la fecha en un objeto Date para leer mes y año
+                // Si el gasto pertenece al mes y año actuales
                 if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
-                    mes += amount;
-                    countMesActual += 1;
-                    monthSumsByCat[catName] = (monthSumsByCat[catName] || 0) + amount;
+                    mes += amount; // suma el gasto al total del mes actual
+                    countMesActual += 1; // incrementa la cantidad de gastos del mes
+                    monthSumsByCat[catName] = (monthSumsByCat[catName] || 0) + amount; // acumula el gasto en su categoría (arranca en 0 si es nueva)
                 } else if (d.getMonth() === prevMonth && d.getFullYear() === prevYear) {
-                    mesAnterior += amount;
+                    mesAnterior += amount; // suma el gasto al total del mes anterior
                 }
             }
         }
 
+        // Ordena las categorías del mes actual de mayor a menor gasto
         const rawEntries = Object.entries(monthSumsByCat)
             .filter(([, value]) => value > 0)
             .sort((a, b) => b[1] - a[1]);
 
         // Método de restos mayores para que los porcentajes siempre sumen exactamente 100%
         const exactItems = rawEntries.map(([name, value], index) => {
-            const exact = mes > 0 ? (value / mes) * 100 : 0;
-            const floor = Math.floor(exact);
-            const catDef = (categories || []).find((c) => c.name === name);
-            const limit = Number(catDef?.monthlyLimit || 0);
-            const isOverLimit = limit > 0 && (monthSumsByCat[name] || 0) > limit;
+            const exact = mes > 0 ? (value / mes) * 100 : 0; // porcentaje exacto con decimales
+            const floor = Math.floor(exact); // parte entera del porcentaje (redondeado hacia abajo)
+            const catDef = (categories || []).find((c) => c.name === name); // busca la configuración de la categoría
+            const limit = Number(catDef?.monthlyLimit || 0); // obtiene su límite mensual (0 si no tiene)
+            const isOverLimit = limit > 0 && (monthSumsByCat[name] || 0) > limit; // true si superó el límite del mes
             return {
-                index,
-                name,
-                amount: value,
-                percent: floor,
-                remainder: exact - floor,
-                isOverLimit,
-                theme: getCategoryTheme(name, isDark, categories),
+                index, // posición en el ranking
+                name, // nombre de la categoría
+                amount: value, // monto total gastado en esa categoría este mes
+                percent: floor, // porcentaje base entero
+                remainder: exact - floor, // parte decimal sobrante para repartir luego hasta llegar a 100%
+                isOverLimit, // indica si mostrar el ícono rojo de alerta
+                theme: getCategoryTheme(name, isDark, categories), // colores e ícono de la categoría
             };
         });
 
+        // Distribuye los decimales restantes (sobrantes de cada categoría) sumando +1% a quienes tengan mayor decimal, hasta completar el 100%
         let remaining = mes > 0 ? 100 - exactItems.reduce((acc, i) => acc + i.percent, 0) : 0;
         const byRemainder = [...exactItems].sort((a, b) => b.remainder - a.remainder);
         for (let i = 0; i < remaining && i < byRemainder.length; i++) {
-            byRemainder[i].percent += 1;
+            byRemainder[i].percent += 1; // suma +1% a la categoría con mayor decimal restante
         }
 
+        // devuelve los gastos ordenados por porcentaje
         const sortedBreakdown = exactItems;
 
         return {
-            totalMesActual: mes,
-            totalMesAnterior: mesAnterior,
-            cantidadMesActual: countMesActual,
-            recientes: listaGastos.slice(0, 3),
-            breakdown: sortedBreakdown,
+            totalMesActual: mes, // total de gastos del mes actual
+            totalMesAnterior: mesAnterior, // total de gastos del mes anterior
+            cantidadMesActual: countMesActual, // cantidad de gastos del mes actual
+            recientes: listaGastos.slice(0, 3), // últimos 3 movimientos registrados
+            breakdown: sortedBreakdown, // desglose de gastos por categoría ordenados por porcentaje
         };
-    }, [listaGastos, isDark, categories]);
+    }, [listaGastos, isDark, categories]); // se ejecuta cuando cambian los gastos, el tema o las categorías
 
+    // Nombres dinámicos del mes actual y del mes anterior en minúscula
     const { currentMonthLabel, prevMonthLabel } = useMemo(() => {
-        const now = new Date();
-        const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-        return {
+        const now = new Date(); // fecha actual
+        const prevMonthDate = new Date(now.getFullYear(), now.getMonth() - 1, 1); // fecha anterior
+        return { // devuelve los nombres de los meses en minúscula 
             currentMonthLabel: now.toLocaleDateString('es-AR', { month: 'long' }).toLowerCase(),
             prevMonthLabel: prevMonthDate.toLocaleDateString('es-AR', { month: 'long' }).toLowerCase(),
         };
-    }, []);
+    }, []); // se ejecuta cuando cambia la fecha
 
     return (
         <AppBackground>
@@ -108,6 +120,7 @@ export default function HomeScreen({ navigation }) {
                     contentContainerStyle={styles.container}
                     showsVerticalScrollIndicator={false}
                 >
+                {/* Encabezado con el logo y nombre de la app */}
                 <View style={styles.header}>
                     <View style={styles.brandRow}>
                         <BalboLogo size={32} showBackground />
@@ -115,13 +128,15 @@ export default function HomeScreen({ navigation }) {
                     </View>
                 </View>
 
-                {/* Tarjeta principal de Total acumulado */}
+                {/* Tarjeta principal bordó con el total de gastos del mes actual y botón de modo privacidad */}
                 <View style={styles.heroCard}>
+                    {/* Marca de agua decorativa de fondo */}
                     <View pointerEvents="none" style={styles.heroWatermark}>
                         <BalboLogo size={140} showBackground={false} />
                     </View>
                     <View style={styles.heroTopRow}>
                         <Text style={styles.heroLabel}>Gastos de {currentMonthLabel}</Text>
+                        {/* Botón del ojo para ocultar o mostrar los montos */}
                         <Pressable
                             onPress={() => setHideAmounts((prev) => !prev)}
                             hitSlop={10}
@@ -135,6 +150,7 @@ export default function HomeScreen({ navigation }) {
                             />
                         </Pressable>
                     </View>
+                    {/* Monto total del mes actual (se achica si es muy largo) */}
                     <Text
                         style={styles.heroAmount}
                         numberOfLines={1}
@@ -145,8 +161,9 @@ export default function HomeScreen({ navigation }) {
                     </Text>
                 </View>
 
-                {/* Métricas rápidas */}
+                {/* Dos tarjetas rápidas: total del mes anterior y cantidad de movimientos del mes actual */}
                 <View style={styles.statsGrid}>
+                    {/* Tarjeta izquierda: gasto total del mes anterior */}
                     <View style={styles.statCard}>
                         <View style={styles.statHeaderRow}>
                             <View style={[styles.statIconBadge, { backgroundColor: colors.primarySoft }]}>
@@ -161,6 +178,7 @@ export default function HomeScreen({ navigation }) {
                         </Text>
                     </View>
 
+                    {/* Tarjeta derecha: cantidad de gastos cargados en el mes actual */}
                     <View style={styles.statCard}>
                         <View style={styles.statHeaderRow}>
                             <View style={[styles.statIconBadge, { backgroundColor: colors.primarySoft }]}>
@@ -177,11 +195,12 @@ export default function HomeScreen({ navigation }) {
                     </View>
                 </View>
 
-                {/* Barra de proporción por categoría */}
+                {/* Tarjeta de distribución por categoría del mes actual (solo se muestra si hay gastos este mes) */}
                 {breakdown.length > 0 ? (
                     <View style={styles.breakdownCard}>
                         <View style={styles.breakdownHeader}>
                             <Text style={styles.breakdownTitle}>Distribución por categoría</Text>
+                            {/* Atajo a la pantalla de administrar categorías */}
                             <Pressable
                                 onPress={() => navigation.navigate('ManageCategories')}
                                 hitSlop={8}
@@ -191,6 +210,7 @@ export default function HomeScreen({ navigation }) {
                             </Pressable>
                         </View>
 
+                        {/* Barra horizontal proporcional de colores */}
                         <View style={styles.progressBar}>
                             {breakdown.map((item) => (
                                 <View
@@ -206,6 +226,7 @@ export default function HomeScreen({ navigation }) {
                             ))}
                         </View>
 
+                        {/* Lista de categorías con porcentaje, monto y alerta si superó el límite mensual */}
                         <View style={styles.legendList}>
                             {(showAllCategories ? breakdown : breakdown.slice(0, 4)).map((item) => (
                                 <Pressable
@@ -215,6 +236,7 @@ export default function HomeScreen({ navigation }) {
                                         pressed && { opacity: 0.7 },
                                     ]}
                                     onPress={() =>
+                                        // Navega a la pestaña Gastos filtrando por esa categoría
                                         navigation.navigate('Gastos', {
                                             initialCategory: item.name,
                                         })
@@ -250,6 +272,7 @@ export default function HomeScreen({ navigation }) {
                             ))}
                         </View>
 
+                        {/* Botón para expandir o contraer cuando hay más de 4 categorías */}
                         {breakdown.length > 4 ? (
                             <Pressable
                                 style={({ pressed }) => [
@@ -277,7 +300,7 @@ export default function HomeScreen({ navigation }) {
                     </View>
                 ) : null}
 
-                {/* Últimos movimientos */}
+                {/* Sección de los últimos 3 movimientos registrados (con toque a detalle y swipe para editar/eliminar) */}
                 <View style={styles.recentSection}>
                     <View style={styles.sectionHeader}>
                         <Text style={styles.sectionTitle}>Últimos movimientos</Text>

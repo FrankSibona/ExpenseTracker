@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+// pantalla de meses, agrupa el historial de gastos por mes y año
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View, Pressable, ScrollView, LayoutAnimation } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,12 +10,14 @@ import ExpenseItem from '../components/ExpenseItem';
 import { formatCurrency } from '../utils/amountFormat';
 import { confirmDeleteExpense } from '../utils/expenseHelpers';
 
+// Formatea el título del grupo mensual (ej: "Diciembre de 2026")
 function formatMonthTitle(year, monthIndex) {
     const d = new Date(year, monthIndex, 1);
     const label = d.toLocaleDateString('es-AR', { month: 'long', year: 'numeric' });
     return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
+// función para gestionar meses
 export default function MonthsScreen({ navigation }) {
     const { colors, spacing, radii, typography } = useTheme();
     const styles = useMemo(
@@ -22,20 +25,24 @@ export default function MonthsScreen({ navigation }) {
         [colors, spacing, radii, typography]
     );
 
+    // constantes para gestionar gastos
     const { expenses, removeExpense } = useExpenses();
     const listaGastos = expenses || [];
 
+    // Agrupa todos los gastos por año-mes, suma totales y ordena del más reciente al más antiguo
     const monthGroups = useMemo(() => {
         const groupsMap = new Map();
 
+        // Itera sobre cada gasto y lo agrupa por año-mes
         for (const item of listaGastos) {
             const d = item.createdAt ? new Date(item.createdAt) : new Date();
             const safeDate = Number.isNaN(d.getTime()) ? new Date() : d;
 
             const year = safeDate.getFullYear();
             const month = safeDate.getMonth();
-            const key = `${year}-${String(month + 1).padStart(2, '0')}`;
+            const key = `${year}-${String(month + 1).padStart(2, '0')}`; // clave única YYYY-MM
 
+            // Si no existe grupo para este mes, se crea uno nuevo
             if (!groupsMap.has(key)) {
                 groupsMap.set(key, {
                     key,
@@ -48,21 +55,23 @@ export default function MonthsScreen({ navigation }) {
             }
 
             const group = groupsMap.get(key);
-            group.total += Number(item.amount ?? 0);
-            group.items.push(item);
+            group.total += Number(item.amount ?? 0); // acumula el total del mes
+            group.items.push(item); // agrega el gasto al grupo
         }
 
+        // Ordena descendente por año y mes
         return Array.from(groupsMap.values()).sort((a, b) => {
             if (a.year !== b.year) return b.year - a.year;
             return b.month - a.month;
         });
-    }, [listaGastos]);
+    }, [listaGastos]); // se ejecuta cada vez que cambian los gastos
 
-    // Por defecto dejamos expandido el mes más reciente si existe
+    // Por defecto deja expandido el mes más reciente si existe
     const [expandedKey, setExpandedKey] = useState(null);
     const activeExpandedKey =
         expandedKey === null ? monthGroups[0]?.key || null : expandedKey;
 
+    // Abre o cierra un mes con animación suave
     const toggleMonth = (key) => {
         LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
         setExpandedKey((prev) => {

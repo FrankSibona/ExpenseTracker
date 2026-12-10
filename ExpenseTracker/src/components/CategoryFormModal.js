@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
+// ventana para crear / editar la categoria
+import { useState, useEffect, useMemo } from 'react'; // hooks de react
 import {
     Modal,
     View,
@@ -10,35 +11,39 @@ import {
     KeyboardAvoidingView,
     Platform,
     Alert,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../theme/theme';
-import { CATEGORY_ICONS, CATEGORY_PRESETS, getCategoryTheme } from '../data/categories';
+} from 'react-native'; // componentes nativos
+import { Ionicons } from '@expo/vector-icons'; // iconos
+import { useTheme } from '../theme/theme'; // el tema
+import { CATEGORY_ICONS, CATEGORY_PRESETS, getCategoryTheme } from '../data/categories'; // importa los iconos, los colores y los temas de las categorias
 import {
     formatLiveAmount,
     parseFormattedAmount,
     numberToFormattedInput,
-} from '../utils/amountFormat';
+} from '../utils/amountFormat'; // importa las funciones de formato de montos
 
-export default function CategoryFormModal({
-    visible,
-    initialCategory = null,
-    onClose,
-    onSubmit,
+// funcion para crear y editar las categorias
+export default function CategoryFormModal({ 
+    visible, // si es visible
+    initialCategory = null, // categoria inicial si es que se esta editando
+    onClose, // para cerrar el modal
+    onSubmit, // para guardar la categoria
 }) {
-    const { colors, isDark, radii, spacing } = useTheme();
+    // obtiene el tema de theme
+    const { colors, isDark, radii, spacing } = useTheme(); 
     const styles = useMemo(
         () => createStyles(colors, radii, spacing),
         [colors, radii, spacing]
     );
 
-    const [name, setName] = useState('');
-    const [icon, setIcon] = useState(CATEGORY_ICONS[0]);
-    const [presetKey, setPresetKey] = useState(CATEGORY_PRESETS[0].key);
-    const [monthlyLimit, setMonthlyLimit] = useState('');
+    // datos del formulario
+    const [name, setName] = useState(''); // nombre 
+    const [icon, setIcon] = useState(CATEGORY_ICONS[0]); // icono 
+    const [presetKey, setPresetKey] = useState(CATEGORY_PRESETS[0].key); // color 
+    const [monthlyLimit, setMonthlyLimit] = useState(''); // limite mensual (opcional)
 
+    // hook que se ejecuta cuando el modal es visible
     useEffect(() => {
-        if (visible) {
+        if (visible) { // si se ve y esta creando no se muestran datos, si esta editando si
             setName(initialCategory?.name || '');
             setIcon(initialCategory?.icon || CATEGORY_ICONS[0]);
             setPresetKey(initialCategory?.presetKey || CATEGORY_PRESETS[0].key);
@@ -50,19 +55,22 @@ export default function CategoryFormModal({
         }
     }, [visible, initialCategory]);
 
+    // simula como quedaria la categoria a medida que vas seleccionando
     const previewTheme = useMemo(() => {
         const tempCat = [{ name: name || 'Vista previa', icon, presetKey }];
         return getCategoryTheme(name || 'Vista previa', isDark, tempCat);
     }, [name, icon, presetKey, isDark]);
 
+    // maneja el guardado
     const handleSave = () => {
-        const hasLimit = monthlyLimit.trim().length > 0;
-        const parsedLimit = hasLimit ? parseFormattedAmount(monthlyLimit) : null;
-        if (hasLimit && (Number.isNaN(parsedLimit) || parsedLimit <= 0)) {
-            Alert.alert('Atención', 'Si cargás un límite mensual, debe ser mayor a 0.');
-            return;
+        const hasLimit = monthlyLimit.trim().length > 0; // se fija si el limite es mayor a 0
+        const parsedLimit = hasLimit ? parseFormattedAmount(monthlyLimit) : null; // lo convierte a numero sin puntos ni comas
+        if (hasLimit && (Number.isNaN(parsedLimit) || parsedLimit <= 0)) { // si el limite es mayor a 0 y es un numero
+            Alert.alert('Atención', 'Si cargás un límite mensual, debe ser mayor a 0.'); // muestra error
+            return; // cierra el modal
         }
 
+        // pasa los datos a la funcion que los guarda
         const result = onSubmit({
             name,
             icon,
@@ -70,21 +78,22 @@ export default function CategoryFormModal({
             monthlyLimit: parsedLimit,
         });
 
+        // si hay error muestra error
         if (result && !result.ok) {
             Alert.alert('Atención', result.error || 'No se pudo guardar la categoría.');
-            return;
+            return; // cierra el modal
         }
 
-        onClose();
+        onClose(); // cierra el modal
     };
 
     return (
         <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-            <KeyboardAvoidingView
+            <KeyboardAvoidingView // hace que el teclado no tape el formulario
                 style={styles.backdrop}
-                behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+                behavior={Platform.OS === 'ios' ? 'padding' : undefined} // se adapta al sistema operativo
             >
-                <View style={styles.sheet}>
+                <View style={styles.sheet}> 
                     <View style={styles.headerRow}>
                         <Text style={styles.sheetTitle}>
                             {initialCategory ? 'Editar categoría' : 'Nueva categoría'}

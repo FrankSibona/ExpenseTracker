@@ -1,3 +1,4 @@
+// paleta de colores claro / oscuro y tamaños para usar en toda la app
 import { useMemo } from 'react';
 import { useExpenses } from '../context/ExpensesContext';
 

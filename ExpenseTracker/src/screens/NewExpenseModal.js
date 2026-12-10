@@ -1,4 +1,5 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+// Modal para crear o editar un gasto, con foto de comprobante, lectura con IA, selector de fecha y validación de límites
+import{ useState, useMemo, useEffect, useRef } from 'react';
 import {
     StyleSheet,
     Text,
@@ -31,14 +32,16 @@ import {
 } from '../utils/amountFormat';
 import { isSameDay } from '../utils/expenseHelpers';
 
+// funcion para crear o editar gastos
 export default function NewExpenseModal({ navigation, route }) {
-    const insets = useSafeAreaInsets();
-    const { colors, isDark, spacing, radii } = useTheme();
+    const insets = useSafeAreaInsets(); // hook para obtener el borde de la pantalla
+    const { colors, isDark, spacing, radii } = useTheme(); // hook para obtener los colores 
     const styles = useMemo(
         () => createStyles(colors, spacing, radii, insets.bottom),
         [colors, spacing, radii, insets.bottom]
     );
 
+  // hook que usa los gastos, categorias, etc del contexto
     const {
         addExpense,
         updateExpense,
@@ -48,14 +51,18 @@ export default function NewExpenseModal({ navigation, route }) {
         checkCategoryLimit,
         showToast,
     } = useExpenses();
+    // usa las categorias del usuario o las prederminadas si no hay ninguna
     const activeCategories = categories && categories.length > 0 ? categories : CATEGORIES;
+  // variable para controlar la visibilidad del modal de categorias
     const [newCatModalVisible, setNewCatModalVisible] = useState(false);
+    // Si recibe expenseId por parámetros, entra en modo edición cargando ese gasto
     const editingId = route?.params?.expenseId;
     const editingExpense = editingId
         ? (expenses || []).find((e) => String(e.id) === String(editingId))
         : null;
     const isEditing = Boolean(editingExpense);
 
+    // Hook para sacar foto o elegir de galería y optimizar la imagen
     const {
         receiptUri,
         receiptBase64,
@@ -65,62 +72,72 @@ export default function NewExpenseModal({ navigation, route }) {
         clearReceipt,
     } = useReceiptPicker();
 
-    const [nombre, setNombre] = useState(editingExpense?.title ?? '');
+    // Estados del formulario (precargados si estamos editando)
+    const [nombre, setNombre] = useState(editingExpense?.title ?? ''); // descripción o comercio
     const [monto, setMonto] = useState(
-        editingExpense ? numberToFormattedInput(editingExpense.amount) : ''
+        editingExpense ? numberToFormattedInput(editingExpense.amount) : '' // monto formateado para el input
     );
     const [categoria, setCategoria] = useState(
-        editingExpense?.category || activeCategories[0]?.name || 'Alimentación'
+        editingExpense?.category || activeCategories[0]?.name || 'Alimentación' // categoría inicial
     );
-    const [notas, setNotas] = useState(editingExpense?.notes ?? '');
+    const [notas, setNotas] = useState(editingExpense?.notes ?? ''); // notas opcionales
+    // Calcula la fecha inicial: usa la del gasto si se está editando (y es válida), o la fecha de hoy
     const initialDate = useMemo(() => {
         if (editingExpense?.createdAt) {
-            const parsed = new Date(editingExpense.createdAt);
-            if (!Number.isNaN(parsed.getTime())) return parsed;
+            const parsed = new Date(editingExpense.createdAt); // convierte el texto ISO a Date
+            if (!Number.isNaN(parsed.getTime())) return parsed; // si es válida, la usa
         }
-        return new Date();
+        return new Date(); // si es un gasto nuevo, arranca con la fecha actual
     }, [editingExpense?.createdAt]);
-    const [selectedDate, setSelectedDate] = useState(initialDate);
-    const [datePickerVisible, setDatePickerVisible] = useState(false);
+
+    const [selectedDate, setSelectedDate] = useState(initialDate); // fecha elegida para el gasto
+    const [datePickerVisible, setDatePickerVisible] = useState(false); // controla si el calendario está abierto
     const [existingReceiptUrl, setExistingReceiptUrl] = useState(
-        editingExpense?.receiptUrl || null
+        editingExpense?.receiptUrl || null // URL del comprobante ya guardado (solo al editar)
     );
-    const [isUploading, setIsUploading] = useState(false);
-    const [isAnalyzing, setIsAnalyzing] = useState(false);
-    const [aiMessage, setAiMessage] = useState('');
-    const lastAnalyzedRef = useRef(null);
-    const hasManualCategoryRef = useRef(Boolean(editingExpense));
-    const hasManualDateRef = useRef(Boolean(editingExpense));
+    
+    const [isUploading, setIsUploading] = useState(false); // true mientras sube la foto a Cloudinary
+    const [isAnalyzing, setIsAnalyzing] = useState(false); // true mientras Gemini analiza el ticket
+    const [aiMessage, setAiMessage] = useState(''); // feedback del análisis con IA
+    const lastAnalyzedRef = useRef(null); // evita analizar dos veces la misma imagen
+    const hasManualCategoryRef = useRef(Boolean(editingExpense)); // evita que la IA pise una categoría elegida a mano
+    const hasManualDateRef = useRef(Boolean(editingExpense)); // evita que la IA pise una fecha elegida a mano
 
     const isBusy = isProcessing || isUploading || isAnalyzing;
 
+    // Envía la imagen Base64 a Gemini y autocompleta los campos vacíos (o todos si overwriteExisting=true)
     const analizarComprobante = async (base64Data, overwriteExisting = false) => {
-        if (!base64Data || !isReceiptAiConfigured()) return;
+        if (!base64Data || !isReceiptAiConfigured()) return; // sale si no hay imagen o falta la API key
 
         setIsAnalyzing(true);
         setAiMessage('');
         try {
+            // Llama a la API de Gemini pasando la imagen en Base64 y los nombres de categorías activas
             const extracted = await extractReceiptData(
                 base64Data,
                 activeCategories.map((c) => c.name)
             );
-            let fieldsUpdated = 0;
+            let fieldsUpdated = 0; // cuenta cuántos campos se pudieron completar
 
+            // Completa el título solo si está vacío o si el usuario pidió releer todo
             if (extracted.title && (overwriteExisting || !nombre.trim())) {
                 setNombre(extracted.title);
                 fieldsUpdated++;
             }
 
+            // Completa el monto formateado solo si está vacío o si se pidió sobrescribir
             if (extracted.amount !== null && (overwriteExisting || !String(monto).trim())) {
                 setMonto(numberToFormattedInput(extracted.amount));
                 fieldsUpdated++;
             }
 
+            // Completa la categoría si el usuario no la eligió manualmente antes
             if (extracted.category && (overwriteExisting || !hasManualCategoryRef.current)) {
                 setCategoria(extracted.category);
                 fieldsUpdated++;
             }
 
+            // Completa la fecha si es válida y el usuario no la eligió manualmente antes
             if (extracted.date && (overwriteExisting || !hasManualDateRef.current)) {
                 const parsedAiDate = new Date(extracted.date);
                 if (!Number.isNaN(parsedAiDate.getTime())) {
@@ -129,11 +146,13 @@ export default function NewExpenseModal({ navigation, route }) {
                 }
             }
 
+            // Completa las notas si están vacías o si se pidió sobrescribir
             if (extracted.notes && (overwriteExisting || !notas.trim())) {
                 setNotas(extracted.notes);
                 fieldsUpdated++;
             }
 
+            // Muestra feedback según si la IA pudo extraer datos o no
             setAiMessage(
                 fieldsUpdated > 0
                     ? 'Datos completados automáticamente desde el ticket.'
@@ -143,10 +162,11 @@ export default function NewExpenseModal({ navigation, route }) {
             console.warn('[ReceiptAI] No se pudo leer el comprobante:', error.message);
             setAiMessage('No pudimos leer el ticket automáticamente. Completalo a mano.');
         } finally {
-            setIsAnalyzing(false);
+            setIsAnalyzing(false); // siempre apaga el spinner al terminar
         }
     };
 
+    // Cuando llega una foto nueva en Base64, dispara el análisis automático con IA
     useEffect(() => {
         if (!receiptBase64) {
             lastAnalyzedRef.current = null;
@@ -158,6 +178,7 @@ export default function NewExpenseModal({ navigation, route }) {
         analizarComprobante(receiptBase64, false);
     }, [receiptBase64]);
 
+    // Guarda el gasto en Firestore, verifica si superó el límite mensual de la categoría y cierra el modal
     const finalizarGuardado = (nombreLimpio, montoNumerico, receiptUrl = null) => {
         const payload = {
             title: nombreLimpio,
@@ -168,12 +189,14 @@ export default function NewExpenseModal({ navigation, route }) {
             createdAt: selectedDate.toISOString(),
         };
 
+        // Actualiza el gasto existente o crea uno nuevo
         if (isEditing) {
             updateExpense(editingExpense.id, payload);
         } else {
             addExpense(payload);
         }
 
+        // Comprueba si con este gasto se superó el límite mensual de la categoría
         const limitWarning = checkCategoryLimit({
             categoryName: categoria,
             amount: montoNumerico,
@@ -181,11 +204,13 @@ export default function NewExpenseModal({ navigation, route }) {
             targetDate: selectedDate.toISOString(),
         });
 
+        // Limpia los campos del formulario
         setNombre('');
         setMonto('');
         setNotas('');
         clearReceipt();
 
+        // Si superó el límite mensual, muestra un toast rojo de advertencia
         if (limitWarning) {
             showToast(
                 `Límite superado en ${limitWarning.categoryName}: ${formatCurrency(limitWarning.monthlyTotal)} / ${formatCurrency(limitWarning.limit)}`,
@@ -194,11 +219,13 @@ export default function NewExpenseModal({ navigation, route }) {
             );
         }
 
+        // Cierra el modal y vuelve a la pantalla anterior
         if (navigation && navigation.goBack) {
             navigation.goBack();
         }
     };
 
+    // Pregunta si el usuario quiere reemplazar el comprobante con cámara o galería
     const replaceReceipt = () => {
         Alert.alert('Reemplazar comprobante', 'Elegí cómo querés cargar el nuevo comprobante.', [
             { text: 'Cámara', onPress: takePhoto },
@@ -207,9 +234,10 @@ export default function NewExpenseModal({ navigation, route }) {
         ]);
     };
 
+    // Valida los campos obligatorios, sube el comprobante a Cloudinary si hay foto nueva y guarda el gasto
     const handleGuardar = async () => {
         const nombreLimpio = nombre.trim();
-        const montoNumerico = parseFormattedAmount(monto);
+        const montoNumerico = parseFormattedAmount(monto); // convierte el texto formateado a número
 
         if (!nombreLimpio) {
             Alert.alert('Campo requerido', 'Ingresá una descripción o comercio para el gasto.');
@@ -221,6 +249,7 @@ export default function NewExpenseModal({ navigation, route }) {
             return;
         }
 
+        // Impide guardar gastos con fecha futura
         const endOfToday = new Date();
         endOfToday.setHours(23, 59, 59, 999);
         if (selectedDate.getTime() > endOfToday.getTime()) {
@@ -228,13 +257,15 @@ export default function NewExpenseModal({ navigation, route }) {
             return;
         }
 
+        // Si hay una foto nueva, primero la sube a Cloudinary para obtener la URL pública
         if (receiptUri) {
             setIsUploading(true);
             try {
-                const uploadedUrl = await uploadReceipt(receiptUri);
+                const uploadedUrl = await uploadReceipt(receiptUri, receiptBase64);
                 finalizarGuardado(nombreLimpio, montoNumerico, uploadedUrl);
             } catch (error) {
                 console.error('Error al subir comprobante:', error);
+                // Si falla (ej. sin internet), permite guardar el gasto sin el comprobante
                 Alert.alert(
                     'No se pudo subir el comprobante',
                     error.message || 'Verificá tu conexión a internet e intentá nuevamente.',
@@ -253,6 +284,7 @@ export default function NewExpenseModal({ navigation, route }) {
             return;
         }
 
+        // Si no hay foto nueva, guarda directamente conservando el comprobante anterior (si existía)
         finalizarGuardado(nombreLimpio, montoNumerico, existingReceiptUrl);
     };
 

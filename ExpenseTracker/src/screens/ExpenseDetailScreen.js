@@ -1,62 +1,68 @@
-import React, { useState, useRef, useEffect, useMemo } from 'react';
+// muestra toda la información del gasto, comprobante ampliable con zoom y acciones de editar/eliminar
+import { useState, useRef, useEffect, useMemo } from 'react'; // hooks de React
 import {
     StyleSheet,
     Text,
     View,
     Pressable,
-    Alert,
     ScrollView,
     Image,
     Modal,
     Animated,
     PanResponder,
     useWindowDimensions,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../theme/theme';
-import { useExpenses } from '../context/ExpensesContext';
-import { getCategoryTheme } from '../data/categories';
-import { getReceiptDetailUrl } from '../services/cloudinary';
-import AppBackground from '../components/AppBackground';
-import { formatCurrency } from '../utils/amountFormat';
-import { confirmDeleteExpense } from '../utils/expenseHelpers';
+} from 'react-native'; 
+import { Ionicons } from '@expo/vector-icons'; // íconos
+import { useTheme } from '../theme/theme'; // hook para obtener tema
+import { useExpenses } from '../context/ExpensesContext'; // hook para obtener gastos
+import { getCategoryTheme } from '../data/categories'; // función para obtener tema de categoría
+import { getReceiptDetailUrl } from '../services/cloudinary'; // función para obtener URL de comprobante
+import AppBackground from '../components/AppBackground'; // componente de fondo
+import { formatCurrency } from '../utils/amountFormat'; // función para formatear moneda
+import { confirmDeleteExpense } from '../utils/expenseHelpers'; // función para confirmar eliminación de gasto
 
+// Modal de visor de comprobante en pantalla completa con gestos de pellizco (pinch), doble toque y arrastre
 function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
-    const { colors, radii } = useTheme();
-    const styles = useMemo(() => createStyles(colors, radii), [colors, radii]);
-    const { width: screenWidth, height: screenHeight } = useWindowDimensions();
-    const dimensionsRef = useRef({ width: screenWidth, height: screenHeight });
+    const { colors, radii } = useTheme(); // hook para el tema
+    const styles = useMemo(() => createStyles(colors, radii), [colors, radii]); // hook para estilos
+    const { width: screenWidth, height: screenHeight } = useWindowDimensions(); // tamaño actual de la pantalla
+    const dimensionsRef = useRef({ width: screenWidth, height: screenHeight }); // ref para leer dimensiones dentro de PanResponder
     dimensionsRef.current = { width: screenWidth, height: screenHeight };
 
+    // Valores animados para escala (zoom) y desplazamiento (pan) de la imagen
     const scaleAnim = useRef(new Animated.Value(1)).current;
     const translateXAnim = useRef(new Animated.Value(0)).current;
     const translateYAnim = useRef(new Animated.Value(0)).current;
-    const [zoomLevel, setZoomLevel] = useState(1);
+    const [zoomLevel, setZoomLevel] = useState(1); // nivel de zoom mostrado en porcentaje (ej: 100%)
 
+    // Estado interno mutable de los gestos táctiles (pinch, arrastre y doble toque)
     const gestureRef = useRef({
-        scale: 1,
-        baseScale: 1,
-        initialDistance: 0,
-        isPinching: false,
-        wasPinching: false,
-        x: 0,
-        y: 0,
-        startX: 0,
-        startY: 0,
-        lastTap: 0,
+        scale: 1, // zoom actual
+        baseScale: 1, // zoom al empezar el pellizco
+        initialDistance: 0, // distancia inicial entre dos dedos
+        isPinching: false, // true mientras pellizca con 2 dedos
+        wasPinching: false, // evita arrastrar justo después de soltar un dedo
+        x: 0, // posición horizontal actual
+        y: 0, // posición vertical actual
+        startX: 0, // posición X al iniciar el toque
+        startY: 0, // posición Y al iniciar el toque
+        lastTap: 0, // timestamp del último toque para detectar doble toque
     });
 
+    // Aplica un nivel de zoom (entre 1x y 4x), limita el arrastre y anima la transición
     const applyZoom = (targetScale, animate = true) => {
-        const clampedScale = Math.min(4, Math.max(1, targetScale));
+        const clampedScale = Math.min(4, Math.max(1, targetScale)); // limita el zoom entre 1x y 4x
         const s = gestureRef.current;
         s.scale = clampedScale;
 
         let nextX = s.x;
         let nextY = s.y;
         if (clampedScale <= 1.02) {
+            // Si vuelve a 1x, centra la imagen en (0, 0)
             nextX = 0;
             nextY = 0;
         } else {
+            // Limita cuánto se puede arrastrar para no sacar la imagen de pantalla
             const maxX = (screenWidth * (clampedScale - 1)) / 2;
             const maxY = (screenHeight * 0.75 * (clampedScale - 1)) / 2;
             nextX = Math.min(maxX, Math.max(-maxX, nextX));
@@ -64,39 +70,45 @@ function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
         }
         s.x = nextX;
         s.y = nextY;
-        setZoomLevel(Number(clampedScale.toFixed(1)));
+        setZoomLevel(Number(clampedScale.toFixed(1))); // actualiza el indicador de porcentaje
 
         if (animate) {
+            // Anima con efecto resorte (spring)
             Animated.parallel([
                 Animated.spring(scaleAnim, { toValue: clampedScale, useNativeDriver: true, friction: 7 }),
                 Animated.spring(translateXAnim, { toValue: nextX, useNativeDriver: true, friction: 7 }),
                 Animated.spring(translateYAnim, { toValue: nextY, useNativeDriver: true, friction: 7 }),
             ]).start();
         } else {
+            // Aplica instantáneamente sin animación (ej. al abrir el modal)
             scaleAnim.setValue(clampedScale);
             translateXAnim.setValue(nextX);
             translateYAnim.setValue(nextY);
         }
     };
 
+    // Al abrir el modal, reinicia el zoom a 100%
     useEffect(() => {
         if (visible) {
             applyZoom(1, false);
         }
     }, [visible]);
 
+    // Maneja los gestos táctiles sobre la imagen: pellizco (2 dedos), arrastre (1 dedo) y doble toque
     const panResponder = useRef(
         PanResponder.create({
-            onStartShouldSetPanResponder: () => true,
+            onStartShouldSetPanResponder: () => true, // captura el toque inicial
             onMoveShouldSetPanResponder: (_, gs) =>
                 gestureRef.current.scale > 1 || Math.abs(gs.dx) > 4 || Math.abs(gs.dy) > 4,
             onPanResponderGrant: (evt) => {
+                // Guarda la posición inicial al apoyar el dedo
                 const s = gestureRef.current;
                 s.startX = s.x;
                 s.startY = s.y;
                 s.isPinching = false;
                 s.wasPinching = false;
 
+                // Si apoyó 2 dedos, guarda la distancia inicial para calcular el pellizco
                 if (evt.nativeEvent.touches.length >= 2) {
                     const [t0, t1] = evt.nativeEvent.touches;
                     s.initialDistance = Math.hypot(t1.pageX - t0.pageX, t1.pageY - t0.pageY);
@@ -110,6 +122,7 @@ function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
                 const s = gestureRef.current;
 
                 if (touches.length >= 2) {
+                    // Gesto de pellizco (pinch-to-zoom) con 2 dedos
                     const [t0, t1] = touches;
                     const dist = Math.hypot(t1.pageX - t0.pageX, t1.pageY - t0.pageY);
                     if (!s.isPinching) {
@@ -131,6 +144,7 @@ function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
                         }
                     }
                 } else if (touches.length === 1 && !s.wasPinching && s.scale > 1) {
+                    // Arrastra la imagen con 1 dedo cuando hay zoom aplicado
                     const { width, height } = dimensionsRef.current;
                     const maxX = (width * (s.scale - 1)) / 2;
                     const maxY = (height * 0.75 * (s.scale - 1)) / 2;
@@ -145,11 +159,13 @@ function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
             onPanResponderRelease: (_, gs) => {
                 const s = gestureRef.current;
                 if (s.wasPinching) {
+                    // Terminó el pellizco: actualiza el porcentaje visible
                     s.isPinching = false;
                     s.wasPinching = false;
                     setZoomLevel(Number(s.scale.toFixed(1)));
                     return;
                 }
+                // Si fue un toque rápido sin arrastre, detecta doble toque (< 300ms) para alternar zoom 1x / 2.5x
                 if (Math.abs(gs.dx) < 8 && Math.abs(gs.dy) < 8) {
                     const now = Date.now();
                     if (now - s.lastTap < 300) {
@@ -166,6 +182,7 @@ function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
     return (
         <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
             <View style={styles.modalBackdrop}>
+                {/* Barra superior con instrucción y botón Cerrar */}
                 <View style={styles.modalTopBar}>
                     <Text style={styles.modalHintText}>Pellizcá o tocá dos veces para hacer zoom</Text>
                     <Pressable
@@ -179,6 +196,7 @@ function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
                     </Pressable>
                 </View>
 
+                {/* Lienzo central con la imagen animada */}
                 <View style={styles.zoomCanvas} {...panResponder.panHandlers}>
                     <Animated.Image
                         source={{ uri: imageUrl }}
@@ -196,6 +214,7 @@ function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
                     />
                 </View>
 
+                {/* Controles inferiores (-, porcentaje para resetear a 100%, +) */}
                 <View style={styles.zoomControlsBar}>
                     <Pressable
                         style={styles.zoomControlButton}
@@ -226,15 +245,18 @@ function ZoomableReceiptModal({ visible, imageUrl, onClose }) {
     );
 }
 
+// Pantalla principal de detalle para un gasto específico recibido por route.params.id
 export default function ExpenseDetailScreen({ route, navigation }) {
     const { colors, isDark, radii } = useTheme();
     const styles = useMemo(() => createStyles(colors, radii), [colors, radii]);
-    const { id } = route?.params || {};
+    const { id } = route?.params || {}; // ID del gasto seleccionado
     const { expenses, removeExpense, categories } = useExpenses();
-    const [isImageModalVisible, setIsImageModalVisible] = useState(false);
+    const [isImageModalVisible, setIsImageModalVisible] = useState(false); // controla el visor de comprobante
 
+    // Busca el gasto en la lista sincronizada del contexto
     const expense = (expenses || []).find((e) => String(e.id) === String(id));
 
+    // Pide confirmación, elimina el gasto en Firestore y vuelve a la pantalla anterior
     const handleDelete = () => {
         if (!expense) return;
 
@@ -250,6 +272,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
         );
     };
 
+    // Si el gasto ya no existe o fue eliminado, muestra pantalla de aviso
     if (!expense) {
         return (
             <AppBackground style={styles.notFoundContainer}>
@@ -268,6 +291,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
         );
     }
 
+    // Extrae los datos del gasto, la URL optimizada del comprobante y los colores de la categoría
     const title = expense.title;
     const amount = Number(expense.amount ?? 0);
     const category = expense.category || 'Alimentación';
@@ -283,7 +307,9 @@ export default function ExpenseDetailScreen({ route, navigation }) {
                 contentContainerStyle={styles.container}
                 showsVerticalScrollIndicator={false}
             >
+                {/* Tarjeta principal con categoría, título, monto, fecha, estado, notas y comprobante */}
                 <View style={styles.card}>
+                    {/* Pastilla de categoría */}
                     <View style={[styles.categoryPill, { backgroundColor: categoryTheme.bg }]}>
                         <Ionicons name={categoryTheme.icon} size={15} color={categoryTheme.text} />
                         <Text style={[styles.categoryPillText, { color: categoryTheme.text }]}>
@@ -291,6 +317,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
                         </Text>
                     </View>
 
+                    {/* Nombre y monto formateado (se achica automáticamente si es muy largo) */}
                     <Text style={styles.title}>{title}</Text>
                     <Text
                         style={styles.amount}
@@ -303,6 +330,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
 
                     <View style={styles.divider} />
 
+                    {/* Fila de fecha en formato legible */}
                     <View style={styles.row}>
                         <Text style={styles.label}>Fecha</Text>
                         <Text style={styles.value}>
@@ -316,6 +344,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
                         </Text>
                     </View>
 
+                    {/* Fila de estado de sincronización con Firestore */}
                     <View style={styles.row}>
                         <Text style={styles.label}>Estado</Text>
                         <View style={styles.statusInline}>
@@ -343,6 +372,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
                         </View>
                     </View>
 
+                    {/* Sección de notas adicionales */}
                     <View style={styles.notesContainer}>
                         <Text style={styles.label}>Notas</Text>
                         <Text style={styles.notesText}>
@@ -350,6 +380,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
                         </Text>
                     </View>
 
+                    {/* Vista previa del comprobante (al tocar abre el visor con zoom) */}
                     {detailReceiptUrl ? (
                         <View style={styles.receiptContainer}>
                             <View style={styles.receiptHeaderRow}>
@@ -371,6 +402,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
                     ) : null}
                 </View>
 
+                {/* Botones de acción: Editar y Eliminar */}
                 <View style={styles.actionsGroup}>
                     <Pressable
                         style={({ pressed }) => [

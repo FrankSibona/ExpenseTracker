@@ -1,27 +1,35 @@
-import React, { useEffect, useRef, useState } from 'react';
+// notificacion de gasto guardado, eliminado, limite superado, etc.
+import { useEffect, useRef, useState } from 'react';
 import { Animated, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context'; // hook para obtener las dimensiones de la zona segura
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
 
+// funcion de la notificacion, recibe el msj q va a mostrar
 export default function ToastBanner({ message }) {
-    const insets = useSafeAreaInsets();
-    const { colors, radii } = useTheme();
-    const opacity = useRef(new Animated.Value(0)).current;
-    const translateY = useRef(new Animated.Value(-16)).current;
-    const [renderedMessage, setRenderedMessage] = useState(message);
+    const insets = useSafeAreaInsets(); // obtenemos las dimensiones de la zona segura
+    const { colors, radii } = useTheme(); // hook para obtener los colores y radios de la tema
+    const opacity = useRef(new Animated.Value(0)).current; // valor de la animacion de opacidad
+    const translateY = useRef(new Animated.Value(-16)).current; // valor de la animacion de traslacion
+    const [renderedMessage, setRenderedMessage] = useState(message); // mensaje que se muestra en la notificacion
 
+    // mensaje que se muestra en la notificacion
+    // Extrae el texto del mensaje nuevo (puede venir como string o como objeto { message, type })
     const incomingText = typeof message === 'string' ? message : message?.message || '';
+    // Mantiene el mensaje anterior mientras corre la animación de salida
     const activeMessage = incomingText ? message : renderedMessage;
+    // Texto final que se muestra en la píldora
     const text =
         typeof activeMessage === 'string' ? activeMessage : activeMessage?.message || '';
+    // Determina si es una advertencia para mostrarla en rojo con ícono de alerta
     const isWarning = typeof activeMessage === 'object' && activeMessage?.type === 'warning';
 
+    // hook para manejar la animacion de entrada y salida de la notificacion
     useEffect(() => {
-        if (incomingText) {
-            setRenderedMessage(message);
-            opacity.setValue(0);
-            translateY.setValue(-16);
+        if (incomingText) { // si hay un nuevo mensaje
+            setRenderedMessage(message); // se actualiza el mensaje
+            opacity.setValue(0); // se establece la opacidad en 0
+            translateY.setValue(-16); // se establece la traslacion en -16
 
             Animated.parallel([
                 Animated.timing(opacity, {
@@ -53,9 +61,9 @@ export default function ToastBanner({ message }) {
                 }
             });
         }
-    }, [incomingText, message, opacity, translateY]);
+    }, [incomingText, message, opacity, translateY]); // se ejecuta cada vez que cambia el mensaje o las animaciones
 
-    if (!text) return null;
+    if (!text) return null; // si no hay mensaje, no se muestra la notificacion
 
     return (
         <Animated.View

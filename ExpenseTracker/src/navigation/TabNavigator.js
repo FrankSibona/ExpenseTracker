@@ -1,16 +1,18 @@
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { BlurView } from 'expo-blur';
-import { Ionicons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '../theme/theme';
+// maneja las pantallas y la barra de accion
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'; // componentes básicos y detección de plataforma
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'; // crea el navegador de pestañas inferiores
+import { BlurView } from 'expo-blur'; // efecto de desenfoque (vidrio esmerilado) en móvil
+import { Ionicons } from '@expo/vector-icons'; // íconos de la barra
+import { useSafeAreaInsets } from 'react-native-safe-area-context'; // calcula márgenes seguros (notch / barra gestual)
+import { useTheme } from '../theme/theme'; // colores y modo oscuro/claro
 import HomeScreen from '../screens/HomeScreen';
 import ExpensesScreen from '../screens/ExpensesScreen';
 import MonthsScreen from '../screens/MonthsScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 
-const Tab = createBottomTabNavigator();
+const Tab = createBottomTabNavigator(); // instancia del navegador de pestañas
 
+// Etiqueta e íconos (activo e inactivo) de cada pestaña
 const TAB_META = {
     Inicio: { label: 'Inicio', activeIcon: 'home', inactiveIcon: 'home-outline' },
     Gastos: { label: 'Gastos', activeIcon: 'receipt', inactiveIcon: 'receipt-outline' },
@@ -18,10 +20,12 @@ const TAB_META = {
     Ajustes: { label: 'Ajustes', activeIcon: 'options', inactiveIcon: 'options-outline' },
 };
 
+// Barra de acción
 function FloatingPillTabBar({ state, navigation }) {
-    const insets = useSafeAreaInsets();
-    const { colors, isDark } = useTheme();
+    const insets = useSafeAreaInsets(); // margen inferior seguro del teléfono
+    const { colors, isDark } = useTheme(); // paleta y modo actual
 
+    // Colores de pestaña activa, inactiva y fondo translúcido del vidrio
     const activeTint = isDark ? colors.tabActive : colors.hero;
     const inactiveTint = colors.tabInactive;
     const activePillBg = colors.primarySoft;
@@ -34,13 +38,15 @@ function FloatingPillTabBar({ state, navigation }) {
               ? 'rgba(33, 26, 30, 0.48)'
               : 'rgba(255, 255, 255, 0.45)';
 
+    // Dibuja cada botón de pestaña (Inicio, Gastos, Meses, Ajustes)
     const renderTabItem = (routeName) => {
-        const routeIndex = state.routes.findIndex((r) => r.name === routeName);
-        if (routeIndex === -1) return null;
-        const route = state.routes[routeIndex];
-        const isFocused = state.index === routeIndex;
-        const meta = TAB_META[routeName];
+        const routeIndex = state.routes.findIndex((r) => r.name === routeName); // busca la posición de la ruta
+        if (routeIndex === -1) return null; // si la ruta no existe, no se dibuja
+        const route = state.routes[routeIndex]; // ruta actual
+        const isFocused = state.index === routeIndex; // true si es la pestaña actual
+        const meta = TAB_META[routeName]; // metadatos de la pestaña
 
+        // Navega a la pestaña al tocarla (si no estaba ya activa)
         const onPress = () => {
             const event = navigation.emit({
                 type: 'tabPress',
@@ -61,6 +67,7 @@ function FloatingPillTabBar({ state, navigation }) {
                 accessibilityLabel={meta.label}
                 style={styles.tabSlot}
             >
+                {/* Pastilla interna que se pinta de color cuando la pestaña está activa */}
                 <View
                     style={[
                         styles.tabInnerPill,
@@ -90,6 +97,7 @@ function FloatingPillTabBar({ state, navigation }) {
     };
 
     return (
+        // Contenedor flotante posicionado abajo respetando el margen seguro
         <View
             pointerEvents="box-none"
             style={[
@@ -99,22 +107,26 @@ function FloatingPillTabBar({ state, navigation }) {
                 },
             ]}
         >
+            {/* Sombra exterior de la barra */}
             <View
                 style={[
                     styles.shadowWrapper,
                     isDark ? styles.shadowDark : styles.shadowLight,
                 ]}
             >
+                {/* Recorte redondeado tipo píldora */}
                 <View style={styles.pillClip}>
+                    {/* Desenfoque nativo en iOS y Android */}
                     {Platform.OS !== 'web' ? (
                         <BlurView
                             intensity={85}
                             tint={isDark ? 'dark' : 'light'}
-                            experimentalBlurMethod="dimezisBlurView"
+                            blurMethod="dimezisBlurView"
                             style={StyleSheet.absoluteFill}
                         />
                     ) : null}
 
+                    {/* Capa de tinte translúcido (y blur CSS en Web) */}
                     <View
                         style={[
                             StyleSheet.absoluteFill,
@@ -125,11 +137,12 @@ function FloatingPillTabBar({ state, navigation }) {
                         ]}
                     />
 
+                    {/* Fila con las 4 pestañas y el botón central + */}
                     <View style={styles.itemsRow}>
                         {renderTabItem('Inicio')}
                         {renderTabItem('Gastos')}
 
-                        {/* Botón central + */}
+                        {/* Botón central + para cargar un nuevo gasto */}
                         <View style={styles.centerSlot}>
                             <Pressable
                                 onPress={() => navigation.navigate('NewExpenseModal')}
@@ -154,12 +167,13 @@ function FloatingPillTabBar({ state, navigation }) {
     );
 }
 
+// Navegador principal de pestañas que reemplaza la barra por defecto con FloatingPillTabBar
 export default function TabNavigator() {
     return (
         <Tab.Navigator
             tabBar={(props) => <FloatingPillTabBar {...props} />}
             screenOptions={{
-                headerShown: false,
+                headerShown: false, // cada pantalla maneja su propio encabezado
             }}
         >
             <Tab.Screen name="Inicio" component={HomeScreen} />

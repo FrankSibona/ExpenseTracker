@@ -1,43 +1,51 @@
-import React, { useMemo, useState, useEffect } from 'react';
+// modal para elegir la fecha
+import { useMemo, useState, useEffect } from 'react';
 import { Modal, View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
-import { isSameDay } from '../utils/expenseHelpers';
+import { isSameDay } from '../utils/expenseHelpers'; // para comparar fechas
 
-const WEEKDAYS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
+const WEEKDAYS = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do']; // dias de la semana
 
+// funcion que maneja el calendario, recibe si se ve, la fecha seleccionada, la funcion que selecciona la fecha y la funcion que cierra el modal
 export default function DatePickerModal({ visible, value, onSelect, onClose }) {
-    const { colors, radii } = useTheme();
+    const { colors, radii } = useTheme(); // recibe el tema
     const styles = useMemo(() => createStyles(colors, radii), [colors, radii]);
 
+    // funcion que calcula el dia actual para que no se puedan seleccionar fechas futuras
     const today = useMemo(() => {
-        const t = new Date();
-        t.setHours(23, 59, 59, 999);
-        return t;
+        const t = new Date(); // crea un objeto con la fecha actual
+        t.setHours(23, 59, 59, 999); // setea la hora a las 23:59:59.999 para que no se puedan seleccionar fechas futuras
+        return t; // devuelve el objeto con la fecha actual
     }, [visible]);
 
+    // funcion que setea el año y el mes actual
     const [viewYear, setViewYear] = useState(() => (value || new Date()).getFullYear());
     const [viewMonth, setViewMonth] = useState(() => (value || new Date()).getMonth());
 
+    // hook que se ejecuta cuando se abre el modal o cuando cambia la fecha seleccionada
     useEffect(() => {
-        if (visible) {
-            const base = value || new Date();
-            setViewYear(base.getFullYear());
-            setViewMonth(base.getMonth());
+        if (visible) { // si el modal esta visible
+            const base = value || new Date(); // toma la fecha seleccionada o la fecha actual
+            setViewYear(base.getFullYear()); // setea el año
+            setViewMonth(base.getMonth()); // setea el mes
         }
     }, [visible, value]);
 
+    // podes avanzar al siguiente mes:
     const canGoNext =
-        viewYear < today.getFullYear() ||
-        (viewYear === today.getFullYear() && viewMonth < today.getMonth());
+        viewYear < today.getFullYear() || // si el año es menor al actual
+        (viewYear === today.getFullYear() && viewMonth < today.getMonth()); // o si el año es igual al actual y el mes es menor al actual
 
+    // cambia al mes siguiente o anterior
     const shiftMonth = (delta) => {
-        if (delta > 0 && !canGoNext) return;
-        const next = new Date(viewYear, viewMonth + delta, 1);
-        setViewYear(next.getFullYear());
-        setViewMonth(next.getMonth());
+        if (delta > 0 && !canGoNext) return; // si se quiere avanzar de mes y no se puede, retorna
+        const next = new Date(viewYear, viewMonth + delta, 1); // crea un objeto con el mes siguiente
+        setViewYear(next.getFullYear()); // setea el año
+        setViewMonth(next.getMonth()); // setea el mes
     };
 
+    // genera y memoriza el nombre del mes y el año
     const monthTitle = useMemo(() => {
         const label = new Date(viewYear, viewMonth, 1).toLocaleDateString('es-AR', {
             month: 'long',
@@ -46,22 +54,25 @@ export default function DatePickerModal({ visible, value, onSelect, onClose }) {
         return label.charAt(0).toUpperCase() + label.slice(1);
     }, [viewYear, viewMonth]);
 
+    // genera el calendario mes por mes
     const cells = useMemo(() => {
-        const firstDay = new Date(viewYear, viewMonth, 1);
+        const firstDay = new Date(viewYear, viewMonth, 1); // primer dia del mes
         // Lunes = 0 ... Domingo = 6
-        const startOffset = (firstDay.getDay() + 6) % 7;
-        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+        const startOffset = (firstDay.getDay() + 6) % 7; // offset para que el lunes sea el primer dia
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate(); // cantidad de dias en el mes
 
+        // crea un array con los dias del mes
         const list = [];
-        for (let i = 0; i < startOffset; i++) {
+        for (let i = 0; i < startOffset; i++) { // agrega espacios vacios para que el primer dia del mes este en la posicion correcta
             list.push(null);
         }
-        for (let d = 1; d <= daysInMonth; d++) {
+        for (let d = 1; d <= daysInMonth; d++) { // agrega los dias del mes
             list.push(new Date(viewYear, viewMonth, d, 12, 0, 0));
         }
         return list;
     }, [viewYear, viewMonth]);
 
+    // maneja la seleccion de la fecha
     const handleSelectToday = () => {
         onSelect(new Date());
         onClose();

@@ -1,10 +1,16 @@
-import React, { useMemo } from 'react';
-import { StyleSheet, Text, View, Pressable, ActivityIndicator } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { useTheme } from '../theme/theme';
-import AppBackground from './AppBackground';
+// Componente de la pantalla de bloqueo biométrico
+import { useMemo } from 'react'; // hook de react para memorizar el resultado de un cálculo y que no se vuelva a ejecutar cada vez que la pantalla se redibuja
+import { StyleSheet, Text, View, Pressable, ActivityIndicator } from 'react-native'; // importa estilos y componentes de react native
+import { Ionicons } from '@expo/vector-icons'; // importa iconos
+import { useTheme } from '../theme/theme'; // importa el tema
+import AppBackground from './AppBackground'; // importa el fondo de la app
 
+// se define el componente
+// onUnlock - funcion para desbloquear
+// isAuthenticating - verifica la huella/pin
+// errorMessage - texto de error
 export default function BiometricLockScreen({ onUnlock, isAuthenticating, errorMessage }) {
+    // obtiene los estilos y los pasa a useMemo para no hacerlo cada vez
     const { colors, radii, spacing } = useTheme();
     const styles = useMemo(
         () => createStyles(colors, radii, spacing),
@@ -13,8 +19,8 @@ export default function BiometricLockScreen({ onUnlock, isAuthenticating, errorM
 
     return (
         <AppBackground style={styles.container}>
-            <View style={styles.card}>
-                <View style={styles.iconBadge}>
+            <View style={styles.card}> {/* tarjeta */}
+                <View style={styles.iconBadge}> {/* icono de candado */}
                     <Ionicons name="lock-closed-outline" size={32} color={colors.primary} />
                 </View>
 
@@ -23,14 +29,14 @@ export default function BiometricLockScreen({ onUnlock, isAuthenticating, errorM
                     Confirmá tu identidad con huella, rostro o código del dispositivo para acceder.
                 </Text>
 
-                {errorMessage ? (
+                {errorMessage ? ( /* mensaje de error */
                     <View style={styles.errorBox}>
                         <Ionicons name="alert-circle-outline" size={16} color={colors.danger} />
                         <Text style={styles.errorText}>{errorMessage}</Text>
                     </View>
                 ) : null}
 
-                <Pressable
+                <Pressable /* boton para desbloquear */
                     style={({ pressed }) => [
                         styles.unlockButton,
                         pressed && !isAuthenticating && styles.unlockButtonPressed,
@@ -41,7 +47,7 @@ export default function BiometricLockScreen({ onUnlock, isAuthenticating, errorM
                     accessibilityRole="button"
                     accessibilityLabel="Desbloquear aplicación"
                 >
-                    {isAuthenticating ? (
+                    {isAuthenticating ? ( /*mientras esta verificando muestra cargando si no muestra desbloquear*/
                         <ActivityIndicator size="small" color={colors.onPrimary} />
                     ) : (
                         <Ionicons name="finger-print-outline" size={20} color={colors.onPrimary} />

@@ -1,9 +1,4 @@
-/**
- * categories.js
- * Paleta nítida, limpia y con buena saturación para diferenciar cada categoría de un vistazo.
- * Fondo del ícono al 12% de opacidad en modo claro y 18% en modo oscuro.
- */
-
+// guarda toda la infor de las categorias como iconos, colores, nombres, etc.
 export const CATEGORY_ICONS = [
     'restaurant-outline',
     'car-outline',
@@ -97,7 +92,7 @@ export const CATEGORY_PRESETS = [
     },
 ];
 
-// Compatibilidad con claves guardadas en versiones previas de AsyncStorage
+// diccionario para los gastos viejos guardados
 const LEGACY_PRESET_MAP = {
     coral: 'orange',
     peach: 'orange',
@@ -114,6 +109,7 @@ const LEGACY_PRESET_MAP = {
     mist: 'slate',
 };
 
+// cada categoria base tendra su propio color por defecto
 const BASE_ID_DEFAULT_PRESET = {
     alimentacion: 'orange',
     salud: 'emerald',
@@ -123,6 +119,7 @@ const BASE_ID_DEFAULT_PRESET = {
     otros: 'slate',
 };
 
+// funcion para que cada categoria tenga su color, no importa si es viejo, nuevo, etc.
 export function resolvePresetKey(presetKey, id) {
     if (presetKey && CATEGORY_PRESETS.some((p) => p.key === presetKey)) {
         return presetKey;
@@ -136,18 +133,22 @@ export function resolvePresetKey(presetKey, id) {
     return 'slate';
 }
 
-export function buildCategoryObject({
-    id,
+// funcion para crear categorias
+export function buildCategoryObject({ // recibe todos los datos
+    id, 
     name,
     icon = 'pricetag-outline',
     presetKey,
     monthlyLimit = null,
 }) {
+    // Resuelve la clave de color válida y busca su paleta completa
     const resolvedKey = resolvePresetKey(presetKey, id);
     const preset =
         CATEGORY_PRESETS.find((p) => p.key === resolvedKey) || CATEGORY_PRESETS[0];
+    // Convierte el límite mensual a número para validarlo
     const parsedLimit = Number(monthlyLimit);
 
+    // devuelve la categoria lista para usar
     return {
         id: id || `cat_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         name: String(name || '').trim(),
@@ -201,6 +202,7 @@ export const CATEGORIES = [
     }),
 ];
 
+// categoria por defecto para gastos viejos
 const FALLBACK_CATEGORY = {
     icon: 'ellipsis-horizontal-circle-outline',
     color: '#64748B',
@@ -210,18 +212,20 @@ const FALLBACK_CATEGORY = {
     darkText: '#94A3B8',
 };
 
+//Alias para gastos viejos
 const CATEGORY_ALIASES = {
     Comida: 'Alimentación',
 };
 
+// funcion para obtener el color de la categoria
 export function getCategoryTheme(name, isDark = false, customCategories = null) {
-    const normalizedName = CATEGORY_ALIASES[name] || name;
-    const sourceList =
+    const normalizedName = CATEGORY_ALIASES[name] || name; // normaliza el nombre de la categoria
+    const sourceList = // si hay categorias personalizadas, las usa, si no, usa las categorias por defecto
         Array.isArray(customCategories) && customCategories.length > 0
             ? customCategories
             : CATEGORIES;
 
-    const found =
+    const found = // busca la categoria en la lista personalizada, si no la encuentra, la busca en las categorias por defecto, si no la encuentra, usa la categoria por defecto
         sourceList.find((cat) => cat.name === normalizedName) ||
         CATEGORIES.find((cat) => cat.name === normalizedName) ||
         FALLBACK_CATEGORY;

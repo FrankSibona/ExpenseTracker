@@ -1,3 +1,4 @@
+// componente del logo en svg
 import Svg, { Rect, Path } from 'react-native-svg';
 
 /**

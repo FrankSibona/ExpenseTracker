@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+// pantalla de gastos, con buscador, filtros por categoría y avisos de límite mensual
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View, Pressable, ScrollView, TextInput } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -6,25 +7,27 @@ import { useTheme } from '../theme/theme';
 import ExpenseItem from '../components/ExpenseItem';
 import AppBackground from '../components/AppBackground';
 import { useExpenses } from '../context/ExpensesContext';
-import { formatCurrency } from '../utils/amountFormat';
+import { formatCurrency } from '../utils/amountFormat'; // 
 import {
     confirmDeleteExpense,
     filterExpensesByMonth,
     getCategoryMonthlyTotals,
-} from '../utils/expenseHelpers';
+} from '../utils/expenseHelpers'; // útiles para filtrar y ordenar gastos del mes
 
+// funcion para manejar la pantalla de gastos
 export default function ExpensesScreen({ navigation, route }) {
-    const { colors, spacing, radii, typography } = useTheme();
+    const { colors, spacing, radii, typography } = useTheme(); // hook para el tema
     const styles = useMemo(
         () => createStyles(colors, spacing, radii, typography),
         [colors, spacing, radii, typography]
     );
 
-    const { expenses, categories, removeExpense } = useExpenses();
-    const [selectedCategory, setSelectedCategory] = useState('Todos');
-    const [searchQuery, setSearchQuery] = useState('');
-    const [seenOverLimit, setSeenOverLimit] = useState(() => new Set());
+    const { expenses, categories, removeExpense } = useExpenses(); // hook para usar los gastos, categorías y función de eliminar
+    const [selectedCategory, setSelectedCategory] = useState('Todos'); // filtro de categoría activo
+    const [searchQuery, setSearchQuery] = useState(''); // texto del buscador
+    const [seenOverLimit, setSeenOverLimit] = useState(() => new Set()); // categorías con alerta ya vista
 
+    // Marca una categoría como vista para ocultar su puntito rojo de alerta
     const markCategorySeen = (categoryName) => {
         if (!categoryName || categoryName === 'Todos') return;
         setSeenOverLimit((prev) => {
@@ -35,6 +38,7 @@ export default function ExpensesScreen({ navigation, route }) {
         });
     };
 
+    // Si llegamos desde Inicio tocando una categoría, aplica ese filtro y limpia el parámetro
     useEffect(() => {
         const targetCategory = route?.params?.initialCategory;
         if (targetCategory) {
@@ -47,15 +51,18 @@ export default function ExpensesScreen({ navigation, route }) {
 
     const listaGastos = expenses || [];
 
+    // Nombre del mes actual en español (ej: "diciembre")
     const currentMonthLabel = useMemo(() => {
         return new Date().toLocaleDateString('es-AR', { month: 'long' });
     }, []);
 
+    // Filtra únicamente los gastos del mes y año actual
     const currentMonthExpenses = useMemo(() => {
         const now = new Date();
         return filterExpensesByMonth(listaGastos, now.getMonth(), now.getFullYear());
     }, [listaGastos]);
 
+    // Aplica el filtro por categoría y el texto de búsqueda
     const filteredExpenses = useMemo(() => {
         const cleanQuery = searchQuery.trim().toLowerCase();
 
@@ -79,16 +86,19 @@ export default function ExpensesScreen({ navigation, route }) {
         });
     }, [currentMonthExpenses, selectedCategory, searchQuery]);
 
+    // Suma el importe total de los gastos visibles tras aplicar filtros
     const totalMostrado = useMemo(
         () => filteredExpenses.reduce((acc, curr) => acc + Number(curr.amount ?? 0), 0),
         [filteredExpenses]
     );
 
+    // Opciones de filtro ("Todos" + nombres de categorías activas)
     const filterOptions = useMemo(
         () => ['Todos', ...(categories || []).map((c) => c.name)],
         [categories]
     );
 
+    // Calcula qué categorías superaron su límite mensual y el detalle de la categoría seleccionada
     const { overLimitCategories, selectedCategoryLimitInfo } = useMemo(() => {
         const now = new Date();
         const monthSums = getCategoryMonthlyTotals(
@@ -97,6 +107,7 @@ export default function ExpensesScreen({ navigation, route }) {
             now.getFullYear()
         );
 
+        // Calcula qué categorías superaron su límite mensual
         const overSet = new Set();
         for (const cat of categories || []) {
             const limit = Number(cat.monthlyLimit || 0);
@@ -105,6 +116,7 @@ export default function ExpensesScreen({ navigation, route }) {
             }
         }
 
+        // Información del límite de la categoría seleccionada
         let limitInfo = null;
         if (selectedCategory !== 'Todos') {
             const catObj = (categories || []).find((c) => c.name === selectedCategory);
@@ -119,12 +131,14 @@ export default function ExpensesScreen({ navigation, route }) {
             }
         }
 
+        // devuelve las categorías que superaron su límite y la información del límite de la categoría seleccionada
         return {
             overLimitCategories: overSet,
             selectedCategoryLimitInfo: limitInfo,
         };
-    }, [currentMonthExpenses, categories, selectedCategory]);
+    }, [currentMonthExpenses, categories, selectedCategory]); // se ejecuta cada vez que cambia alguno de estos valores
 
+    // Indica si hay algún filtro activo
     const hasActiveFilter = selectedCategory !== 'Todos' || searchQuery.trim().length > 0;
 
     return (

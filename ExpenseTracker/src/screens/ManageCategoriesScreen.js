@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+// Pantalla de Categorías, crear, editar, eliminar y restaurar categorias originales
+import { useMemo, useState } from 'react';
 import { StyleSheet, Text, View, Pressable, ScrollView, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/theme';
@@ -8,6 +9,7 @@ import AppBackground from '../components/AppBackground';
 import CategoryFormModal from '../components/CategoryFormModal';
 import { formatCurrency } from '../utils/amountFormat';
 
+// función para gestionar categorías
 export default function ManageCategoriesScreen() {
     const { colors, isDark, spacing, radii } = useTheme();
     const styles = useMemo(
@@ -15,6 +17,7 @@ export default function ManageCategoriesScreen() {
         [colors, spacing, radii]
     );
 
+    // Obtiene categorías, gastos y acciones CRUD desde el contexto
     const {
         categories,
         expenses,
@@ -24,34 +27,39 @@ export default function ManageCategoriesScreen() {
         resetDefaultCategories,
     } = useExpenses();
 
-    const [modalVisible, setModalVisible] = useState(false);
-    const [editingCategory, setEditingCategory] = useState(null);
+    const [modalVisible, setModalVisible] = useState(false); // controla el modal de crear/editar
+    const [editingCategory, setEditingCategory] = useState(null); // categoría en edición (o null si es nueva)
 
+    // Cuenta cuántos gastos tiene asociados cada categoría
     const countsByCategory = useMemo(() => {
         const map = {};
         for (const item of expenses || []) {
             const cat = item.category || '';
             map[cat] = (map[cat] || 0) + 1;
         }
-        return map;
-    }, [expenses]);
+        return map; // devuelve un objeto con la cantidad de gastos por categoría
+    }, [expenses]); // se ejecuta cada vez que cambian los gastos
 
+    // Abre el modal vacío para crear una categoría nueva
     const openCreate = () => {
         setEditingCategory(null);
         setModalVisible(true);
     };
 
+    // Abre el modal precargado para editar una categoría existente
     const openEdit = (cat) => {
         setEditingCategory(cat);
         setModalVisible(true);
     };
 
+    // Confirma y elimina una categoría (impidiendo borrar la última activa)
     const handleDelete = (cat) => {
         if (categories.length <= 1) {
             Alert.alert('Acción no permitida', 'Debe quedar al menos una categoría activa.');
             return;
         }
 
+        // cuenta cuántos gastos tiene asociados cada categoría
         const usageCount = countsByCategory[cat.name] || 0;
         const message =
             usageCount > 0
@@ -75,6 +83,7 @@ export default function ManageCategoriesScreen() {
         ]);
     };
 
+    // Pide confirmación antes de restaurar las 6 categorías originales
     const handleRestoreDefaults = () => {
         Alert.alert(
             'Restaurar categorías iniciales',
@@ -86,6 +95,7 @@ export default function ManageCategoriesScreen() {
         );
     };
 
+    // Guarda los cambios del modal (crea o actualiza según editingCategory)
     const handleSubmitModal = (formData) => {
         if (editingCategory) {
             return updateCategory(editingCategory.id, formData);
