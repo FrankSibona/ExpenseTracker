@@ -272,7 +272,7 @@ export default function ExpenseDetailScreen({ route, navigation }) {
         );
     };
 
-    // Si el gasto ya no existe (por ejemplo, fue eliminado), muestra pantalla de aviso
+    // Si el gasto ya no existe o fue eliminado, muestra pantalla de aviso
     if (!expense) {
         return (
             <AppBackground style={styles.notFoundContainer}>

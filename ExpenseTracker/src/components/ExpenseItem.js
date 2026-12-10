@@ -212,10 +212,19 @@ export default function ExpenseItem({
         return rowNode;
     }
 
+    const underlayOpacity = translateX.interpolate({
+        inputRange: [-8, -1, 0, 1, 8],
+        outputRange: [1, 0.8, 0, 0.8, 1],
+        extrapolate: 'clamp',
+    });
+
     return (
         <View style={styles.swipeWrapper}>
-            {/* Papel trasero dividido en dos mitades detrás de la tarjeta */}
-            <View pointerEvents="none" style={styles.underlayPaper}>
+            {/* Papel trasero dividido en dos mitades detrás de la tarjeta (oculto en reposo para evitar flashes al animar) */}
+            <Animated.View
+                pointerEvents="none"
+                style={[styles.underlayPaper, { opacity: underlayOpacity }]}
+            >
                 <View style={[styles.underlayLeftHalf, { backgroundColor: colors.filterActiveBg }]}>
                     {onSwipeEdit ? (
                         <Ionicons name="create-outline" size={22} color={colors.onPrimary} />
@@ -226,7 +235,7 @@ export default function ExpenseItem({
                         <Ionicons name="trash-outline" size={22} color={colors.onPrimary} />
                     ) : null}
                 </View>
-            </View>
+            </Animated.View>
 
             {/* Tarjeta delantera sólida que tapa el papel en reposo y se desliza */}
             <Animated.View
